@@ -8,9 +8,11 @@ import { signupSchema, loginSchema } from "../validators/auth.schemas.js";
 const router = express.Router();
 
 // Max 10 login / signup attempts per 15 minutes from the same IP address
+// Max 10 FAILED attempts per 15 minutes online (100 on your PC, to test freely)
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 10,
+  limit: process.env.NODE_ENV === "production" ? 10 : 100,
+  skipSuccessfulRequests: true, // a successful login doesn't count
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: { message: "Too many attempts, try again in 15 minutes." },
