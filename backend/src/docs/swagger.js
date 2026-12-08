@@ -24,6 +24,40 @@ const swaggerSpec = {
         },
       },
     },
+        "/api/auth/signup": {
+      post: {
+        tags: ["Auth"],
+        summary: "Create an account (sets the token cookie)",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              example: { name: "Zaineb", email: "zaineb@test.com", password: "12345678" },
+            },
+          },
+        },
+        responses: { 201: { description: "{ user }" }, 400: { description: "Invalid data" }, 409: { description: "E-mail already used" } },
+      },
+    },
+    "/api/auth/login": {
+      post: {
+        tags: ["Auth"],
+        summary: "Log in (sets the token cookie)",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": { example: { email: "zaineb@test.com", password: "12345678" } },
+          },
+        },
+        responses: { 200: { description: "{ user }" }, 401: { description: "Wrong e-mail or password" }, 429: { description: "Too many attempts" } },
+      },
+    },
+    "/api/auth/logout": {
+      post: { tags: ["Auth"], summary: "Log out (clears the cookie)", responses: { 200: { description: "Logged out" } } },
+    },
+    "/api/auth/me": {
+      get: { tags: ["Auth"], summary: "Who am I? (needs the cookie)", responses: { 200: { description: "{ user }" }, 401: { description: "Not logged in" } } },
+    },
   },
 };
 
