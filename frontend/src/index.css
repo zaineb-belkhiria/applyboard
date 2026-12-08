@@ -1,5 +1,61 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+/* dark: classes apply when <html> has the "dark" class */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------- Design tokens: ONE place for every colour ---------- */
+:root {
+  --bg: #f6f7f4;          /* warm off-white page */
+  --surface: #ffffff;     /* cards, sidebar, inputs */
+  --surface-2: #eff2ee;   /* hover, subtle zones */
+  --line: #e2e7e1;        /* borders */
+  --fg: #0d1916;          /* main text */
+  --muted: #5b6a64;       /* secondary text */
+  --brand: #059669;       /* emerald 600 */
+  --brand-hover: #047857;
+  --brand-soft: #e3f6ee;
+  --brand-fg: #ffffff;    /* text on a brand button */
+  --shadow: 0 1px 2px rgb(13 25 22 / 0.04), 0 12px 32px -18px rgb(13 25 22 / 0.18);
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #060b0a;
+  --surface: #0c1412;
+  --surface-2: #121c19;
+  --line: #1d2a26;
+  --fg: #e6eeeb;
+  --muted: #8b9b95;
+  --brand: #10b981;       /* emerald 500 */
+  --brand-hover: #34d399;
+  --brand-soft: rgb(16 185 129 / 0.12);
+  --brand-fg: #03130c;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 16px 40px -20px rgb(0 0 0 / 0.9);
+  color-scheme: dark;     /* native date pickers and scrollbars go dark too */
+}
+
+/* Turn the tokens into Tailwind classes: bg-surface, text-muted, border-line, bg-brand… */
+@theme inline {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-fg: var(--brand-fg);
+  --shadow-card: var(--shadow);
+}
 
 body {
-  @apply bg-slate-50 text-slate-800 antialiased;
+  @apply bg-bg text-fg antialiased;
+  font-feature-settings: "cv11", "ss01"; /* Inter's cleaner alternates */
+}
+
+::selection {
+  @apply bg-brand/25;
 }

@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { STATUSES, TYPES } from "../lib/constants";
 import { toInputDate } from "../lib/dates";
+import { ui } from "../lib/ui";
 
-const field =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none transition " +
-  "focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200";
+const field = ui.input;
 
 // Empty form, or the values of an existing application (for editing)
 const toForm = (a = {}) => ({
@@ -26,9 +25,9 @@ const toForm = (a = {}) => ({
 function Field({ label, error, children, className = "" }) {
   return (
     <label className={`block ${className}`}>
-      <span className="mb-1 block text-sm font-medium text-slate-700">{label}</span>
+      <span className={ui.label}>{label}</span>
       {children}
-      {error && <span className="mt-1 block text-xs text-rose-600">{error}</span>}
+      {error && <span className={ui.error}>{error}</span>}
     </label>
   );
 }
@@ -97,16 +96,13 @@ export default function ApplicationForm({ initial, onSubmit, onCancel, submittin
         <textarea className={field} rows={4} value={form.notes} onChange={set("notes")} />
       </Field>
 
-      <div className="flex justify-end gap-3 sm:col-span-2">
+      <div className="mt-2 flex justify-end gap-3 border-t border-line pt-5 sm:col-span-2">
         {onCancel && (
-          <button type="button" onClick={onCancel} className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">
+          <button type="button" onClick={onCancel} className={ui.btnGhost}>
             Cancel
           </button>
         )}
-        <button
-          disabled={submitting}
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
-        >
+        <button disabled={submitting} className={ui.btnPrimary}>
           {submitting ? "Saving…" : submitLabel}
         </button>
       </div>

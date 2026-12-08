@@ -1,49 +1,49 @@
 import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { CalendarClock, Inbox, MapPin, Plus } from "lucide-react";
 import { useApplications, useCreateApplication } from "../hooks/useApplications";
 import Modal from "../components/Modal";
 import ApplicationForm from "../components/ApplicationForm";
-import { toFieldErrors } from "../lib/errors";
 import StatusBadge from "../components/StatusBadge";
 import { typeLabel } from "../lib/constants";
 import { formatDate } from "../lib/dates";
+import { toFieldErrors } from "../lib/errors";
+import { ui } from "../lib/ui";
 
 export default function ApplicationsPage() {
-  // TanStack Query gives the data AND the loading / error states
   const { data: applications = [], isPending, isError, error } = useApplications();
 
   const [showNew, setShowNew] = useState(false);
   const create = useCreateApplication();
+  const navigate = useNavigate();
 
   const handleCreate = (form) => {
-    create.mutate(form, {
-      onSuccess: () => setShowNew(false), // close the window; the list refreshes by itself
-    });
+    create.mutate(form, { onSuccess: () => setShowNew(false) });
   };
 
   const closeNew = () => {
     setShowNew(false);
-    create.reset(); // forget the previous errors
+    create.reset();
   };
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
+      {/* Header */}
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Applications</h1>
-          <p className="text-sm text-slate-500">{applications.length} in total</p>
+          <h1 className="text-3xl font-semibold tracking-tight">Applications</h1>
+          <p className="mt-1 text-sm text-muted">
+            {isPending ? "Loading…" : `${applications.length} application${applications.length === 1 ? "" : "s"} tracked`}
+          </p>
         </div>
-        <button
-          onClick={() => setShowNew(true)}
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-        >
-          + New application
+        <button onClick={() => setShowNew(true)} className={ui.btnPrimary}>
+          <Plus className="size-4" strokeWidth={2.5} />
+          New application
         </button>
       </div>
 
-      <Modal open={showNew} title="New application" onClose={closeNew}>
-        {create.isError && !create.error.errors?.length && (
-          <p className="mb-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{create.error.message}</p>
-        )}
+      <Modal open={showNew} title="New application" description="Add a role you want to apply for, or already did." onClose={closeNew}>
+        {create.isError && !create.error.errors?.length && <p className={`${ui.alert} mb-4`}>{create.error.message}</p>}
         <ApplicationForm
           onSubmit={handleCreate}
           onCancel={closeNew}
@@ -53,36 +53,91 @@ export default function ApplicationsPage() {
         />
       </Modal>
 
-      {isPending && <p className="text-sm text-slate-400">Loading…</p>}
-      {isError && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error.message}</p>}
+      {isError && <p className={ui.alert}>{error.message}</p>}
 
-      {!isPending && !isError && applications.length === 0 && (
-        <div className="rounded-xl border border-dashed border-slate-300 p-10 text-center">
-          <p className="font-medium text-slate-700">No applications yet</p>
-          <p className="mt-1 text-sm text-slate-500">Your first one will appear here.</p>
+      {/* Loading skeleton */}
+      {isPending && (
+        <div className={`${ui.card} divide-y divide-line`}>
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="flex items-center gap-4 p-4">
+              <div className="size-10 animate-pulse rounded-xl bg-surface-2" />
+              <div className="flex-1 space-y-2">
+                <div className="h-3 w-1/3 animate-pulse rounded bg-surface-2" />
+                <div className="h-3 w-1/4 animate-pulse rounded bg-surface-2" />
+              </div>
+            </div>
+          ))}
         </div>
       )}
 
+      {/* Empty state */}
+      {!isPending && !isError && applications.length === 0 && (
+        <div className="rounded-2xl border border-dashed border-line bg-surface/50 px-6 py-16 text-center">
+          <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-brand-soft text-brand">
+            <Inbox className="size-6" />
+          </div>
+          <p className="mt-4 font-medium">No applications yet</p>
+          <p className="mt-1 text-sm text-muted">Add the first role you're interested in.</p>
+          <button onClick={() => setShowNew(true)} className={`${ui.btnPrimary} mt-6`}>
+            <Plus className="size-4" strokeWidth={2.5} /> New application
+          </button>
+        </div>
+      )}
+
+      {/* Table */}
       {applications.length > 0 && (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className={`${ui.card} overflow-hidden`}>
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+            <thead className="border-b border-line bg-surface-2/50 text-[11px] font-semibold uppercase tracking-wider text-muted">
               <tr>
-                <th className="px-4 py-3">Company</th>
-                <th className="px-4 py-3">Position</th>
-                <th className="px-4 py-3">Type</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Deadline</th>
+                <th className="px-5 py-3">Company</th>
+                <th className="px-5 py-3">Type</th>
+                <th className="px-5 py-3">Status</th>
+                <th className="px-5 py-3">Deadline</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-line">
               {applications.map((a) => (
-                <tr key={a._id} className="border-t border-slate-100 hover:bg-slate-50">
-                  <td className="px-4 py-3 font-medium text-slate-800">{a.company}</td>
-                  <td className="px-4 py-3 text-slate-600">{a.position}</td>
-                  <td className="px-4 py-3 text-slate-600">{typeLabel(a.type)}</td>
-                  <td className="px-4 py-3"><StatusBadge status={a.status} /></td>
-                  <td className="px-4 py-3 text-slate-600">{formatDate(a.deadline)}</td>
+                <tr
+                  key={a._id}
+                  onClick={() => navigate(`/applications/${a._id}`)}
+                  className="cursor-pointer transition hover:bg-surface-2/60"
+                >
+                  <td className="px-5 py-4">
+                    <div className="flex items-center gap-3">
+                      <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-sm font-semibold text-fg ring-1 ring-line">
+                        {a.company[0]?.toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <Link
+                          to={`/applications/${a._id}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="block truncate font-medium hover:text-brand"
+                        >
+                          {a.company}
+                        </Link>
+                        <p className="truncate text-xs text-muted">
+                          {a.position}
+                          {a.location && (
+                            <span className="ml-2 inline-flex items-center gap-1">
+                              <MapPin className="size-3" /> {a.location}
+                            </span>
+                          )}
+                        </p>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-5 py-4 text-muted">{typeLabel(a.type)}</td>
+                  <td className="px-5 py-4"><StatusBadge status={a.status} /></td>
+                  <td className="px-5 py-4 text-muted">
+                    {a.deadline ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <CalendarClock className="size-3.5" /> {formatDate(a.deadline)}
+                      </span>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

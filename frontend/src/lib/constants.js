@@ -1,10 +1,11 @@
-// Same values as the backend (backend/src/constants/applications.js), plus labels and colours
+// Same values as the backend (backend/src/constants/applications.js), plus labels and colours.
+// Each badge works in light AND dark mode (soft background + readable text).
 export const STATUSES = [
-  { value: "wishlist", label: "Wishlist", badge: "bg-slate-100 text-slate-700" },
-  { value: "applied", label: "Applied", badge: "bg-blue-100 text-blue-700" },
-  { value: "interview", label: "Interview", badge: "bg-amber-100 text-amber-800" },
-  { value: "offer", label: "Offer", badge: "bg-emerald-100 text-emerald-700" },
-  { value: "rejected", label: "Rejected", badge: "bg-rose-100 text-rose-700" },
+  { value: "wishlist", label: "Wishlist", dot: "bg-slate-400", badge: "bg-slate-500/10 text-slate-700 ring-slate-500/20 dark:text-slate-300" },
+  { value: "applied", label: "Applied", dot: "bg-sky-500", badge: "bg-sky-500/10 text-sky-700 ring-sky-500/25 dark:text-sky-300" },
+  { value: "interview", label: "Interview", dot: "bg-amber-500", badge: "bg-amber-500/10 text-amber-800 ring-amber-500/25 dark:text-amber-300" },
+  { value: "offer", label: "Offer", dot: "bg-emerald-500", badge: "bg-emerald-500/10 text-emerald-700 ring-emerald-500/25 dark:text-emerald-300" },
+  { value: "rejected", label: "Rejected", dot: "bg-rose-500", badge: "bg-rose-500/10 text-rose-700 ring-rose-500/25 dark:text-rose-300" },
 ];
 
 export const TYPES = [
@@ -14,6 +15,5 @@ export const TYPES = [
   { value: "thesis", label: "Thesis" },
 ];
 
-// Small helpers to find a label or a colour from a value
 export const statusInfo = (value) => STATUSES.find((s) => s.value === value) ?? STATUSES[0];
 export const typeLabel = (value) => TYPES.find((t) => t.value === value)?.label ?? value;

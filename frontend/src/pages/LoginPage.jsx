@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import FormField from "../components/FormField";
-
-// Turns [{ field, message }] into { email: "…", password: "…" }
-const toFieldErrors = (errors = []) =>
-  Object.fromEntries(errors.map((e) => [e.field, e.message]));
+import AuthShell from "../components/AuthShell";
+import { toFieldErrors } from "../lib/errors";
+import { ui } from "../lib/ui";
 
 export default function LoginPage() {
   const { user, login } = useAuth();
@@ -41,39 +41,24 @@ export default function LoginPage() {
   const hasFieldErrors = Object.keys(fieldErrors).length > 0;
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4">
-      <form
-        onSubmit={onSubmit}
-        noValidate
-        className="w-full max-w-sm space-y-5 rounded-2xl border border-slate-200 bg-white p-8 shadow-sm"
-      >
-        <div>
-          <p className="text-lg font-bold text-indigo-600">ApplyBoard</p>
-          <h1 className="mt-4 text-xl font-semibold">Log in</h1>
-          <p className="text-sm text-slate-500">Track your internship applications.</p>
-        </div>
-
+    <AuthShell title="Welcome back" subtitle="Log in to continue your application journey.">
+      <form onSubmit={onSubmit} noValidate className="space-y-5">
         <FormField label="E-mail" name="email" type="email" value={form.email}
-          onChange={onChange} error={fieldErrors.email} autoComplete="email" />
+          onChange={onChange} error={fieldErrors.email} autoComplete="email" placeholder="you@example.com" />
         <FormField label="Password" name="password" type="password" value={form.password}
-          onChange={onChange} error={fieldErrors.password} autoComplete="current-password" />
+          onChange={onChange} error={fieldErrors.password} autoComplete="current-password" placeholder="••••••••" />
 
-        {error && !hasFieldErrors && (
-          <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>
-        )}
+        {error && !hasFieldErrors && <p className={ui.alert}>{error}</p>}
 
-        <button
-          disabled={submitting}
-          className="w-full rounded-lg bg-indigo-600 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
-        >
-          {submitting ? "Logging in…" : "Log in"}
+        <button disabled={submitting} className={`${ui.btnPrimary} w-full`}>
+          {submitting ? "Logging in…" : <>Log in <ArrowRight className="size-4" /></>}
         </button>
 
-        <p className="text-center text-sm text-slate-500">
-          No account yet?{" "}
-          <Link to="/signup" className="font-medium text-indigo-600 hover:underline">Sign up</Link>
+        <p className="text-center text-sm text-muted">
+          New to ApplyBoard?{" "}
+          <Link to="/signup" className="font-medium text-brand hover:underline">Create an account</Link>
         </p>
       </form>
-    </main>
+    </AuthShell>
   );
 }
