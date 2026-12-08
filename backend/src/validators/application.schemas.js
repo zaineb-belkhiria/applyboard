@@ -35,3 +35,15 @@ export const createApplicationSchema = z.object(
 
 // For PATCH: the same fields, all optional
 export const updateApplicationSchema = createApplicationSchema.partial();
+export const SORTS = ["newest", "oldest", "deadline", "company"];
+
+// Rules for ?q=&status=&type=&sort=&page=&limit=
+export const listQuerySchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  status: z.enum(STATUSES, { error: "Invalid status." }).optional(),
+  type: z.enum(TYPES, { error: "Invalid type." }).optional(),
+  sort: z.enum(SORTS, { error: "Invalid sort." }).default("newest"),
+  // the URL only contains text: "2" → coerce turns it into the number 2
+  page: z.coerce.number({ error: "Page must be a number." }).int().min(1, "Page must be 1 or more.").default(1),
+  limit: z.coerce.number({ error: "Limit must be a number." }).int().min(1).max(100, "Limit can't be more than 100.").default(10),
+});

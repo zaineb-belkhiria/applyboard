@@ -62,7 +62,19 @@ const swaggerSpec = {
       get: {
         tags: ["Applications"],
         summary: "List my applications (newest first)",
-        responses: { 200: { description: "{ applications }" }, 401: { description: "Not logged in" } },
+                parameters: [
+          { name: "q", in: "query", schema: { type: "string" }, description: "Search in company, position and location" },
+          { name: "status", in: "query", schema: { type: "string", enum: ["wishlist", "applied", "interview", "offer", "rejected"] } },
+          { name: "type", in: "query", schema: { type: "string", enum: ["internship", "working-student", "job", "thesis"] } },
+          { name: "sort", in: "query", schema: { type: "string", enum: ["newest", "oldest", "deadline", "company"], default: "newest" } },
+          { name: "page", in: "query", schema: { type: "integer", minimum: 1, default: 1 } },
+          { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 100, default: 10 } },
+        ],
+        responses: {
+          200: { description: "{ applications, page, limit, total, pages }" },
+          400: { description: "Invalid query" },
+          401: { description: "Not logged in" },
+        },
       },
       post: {
         tags: ["Applications"],
