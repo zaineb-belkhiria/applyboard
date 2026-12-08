@@ -1,26 +1,70 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { CalendarClock, Inbox, MapPin, Plus } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { CalendarClock, Inbox, MapPin, Plus, SearchX } from "lucide-react";
 import { useApplications, useCreateApplication } from "../hooks/useApplications";
+import { useDebounce } from "../hooks/useDebounce";
 import Modal from "../components/Modal";
 import ApplicationForm from "../components/ApplicationForm";
+import ApplicationFilters from "../components/ApplicationFilters";
+import Pagination from "../components/Pagination";
 import StatusBadge from "../components/StatusBadge";
 import { typeLabel } from "../lib/constants";
 import { formatDate } from "../lib/dates";
 import { toFieldErrors } from "../lib/errors";
 import { ui } from "../lib/ui";
 
-export default function ApplicationsPage() {
-  const { data: applications = [], isPending, isError, error } = useApplications();
+const LIMIT = 10;
 
-  const [showNew, setShowNew] = useState(false);
-  const create = useCreateApplication();
+export default function ApplicationsPage() {
   const navigate = useNavigate();
 
-  const handleCreate = (form) => {
-    create.mutate(form, { onSuccess: () => setShowNew(false) });
+  // 1) The filters live in the URL: /applications?q=sap&status=applied&page=2
+  //    → a filtered list can be bookmarked, shared, and survives F5
+  const [searchParams, setSearchParams] = useSearchParams();
+  const status = searchParams.get("status") ?? "";
+  const type = searchParams.get("type") ?? "";
+  const sort = searchParams.get("sort") ?? "newest";
+  const page = Number(searchParams.get("page") ?? 1);
+  const q = searchParams.get("q") ?? "";
+
+  // 2) The search box updates instantly, but the URL (and the API call) only after a pause
+  const [search, setSearch] = useState(q);
+  const debouncedSearch = useDebounce(search);
+
+  // Changes one filter in the URL, and goes back to page 1 (except when changing page)
+  const setParam = (key, value) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (value === "" || value == null || (key === "sort" && value === "newest")) next.delete(key);
+      else next.set(key, String(value));
+      if (key !== "page") next.delete("page");
+      return next;
+    });
   };
 
+  useEffect(() => {
+    if (debouncedSearch !== q) setParam("q", debouncedSearch.trim());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch]);
+
+  const clearFilters = () => {
+    setSearch("");
+    setSearchParams({});
+  };
+
+  const hasFilters = Boolean(q || status || type || sort !== "newest");
+
+  // 3) Ask the API for exactly this page with these filters
+  const { data, isPending, isError, error, isFetching } = useApplications({
+    q, status, type, sort, page, limit: LIMIT,
+  });
+  const applications = data?.applications ?? [];
+  const total = data?.total ?? 0;
+
+  // New application
+  const [showNew, setShowNew] = useState(false);
+  const create = useCreateApplication();
+  const handleCreate = (form) => create.mutate(form, { onSuccess: () => setShowNew(false) });
   const closeNew = () => {
     setShowNew(false);
     create.reset();
@@ -33,7 +77,7 @@ export default function ApplicationsPage() {
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">Applications</h1>
           <p className="mt-1 text-sm text-muted">
-            {isPending ? "Loading…" : `${applications.length} application${applications.length === 1 ? "" : "s"} tracked`}
+            {isPending ? "Loading…" : `${total} application${total === 1 ? "" : "s"}${hasFilters ? " match your filters" : " tracked"}`}
           </p>
         </div>
         <button onClick={() => setShowNew(true)} className={ui.btnPrimary}>
@@ -41,6 +85,17 @@ export default function ApplicationsPage() {
           New application
         </button>
       </div>
+
+      <ApplicationFilters
+        search={search}
+        onSearch={setSearch}
+        status={status}
+        type={type}
+        sort={sort}
+        onChange={setParam}
+        onClear={clearFilters}
+        hasFilters={hasFilters}
+      />
 
       <Modal open={showNew} title="New application" description="Add a role you want to apply for, or already did." onClose={closeNew}>
         {create.isError && !create.error.errors?.length && <p className={`${ui.alert} mb-4`}>{create.error.message}</p>}
@@ -55,7 +110,7 @@ export default function ApplicationsPage() {
 
       {isError && <p className={ui.alert}>{error.message}</p>}
 
-      {/* Loading skeleton */}
+      {/* Loading skeleton (first load only) */}
       {isPending && (
         <div className={`${ui.card} divide-y divide-line`}>
           {[1, 2, 3].map((i) => (
@@ -70,8 +125,8 @@ export default function ApplicationsPage() {
         </div>
       )}
 
-      {/* Empty state */}
-      {!isPending && !isError && applications.length === 0 && (
+      {/* Empty: no application at all */}
+      {!isPending && !isError && total === 0 && !hasFilters && (
         <div className="rounded-2xl border border-dashed border-line bg-surface/50 px-6 py-16 text-center">
           <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-brand-soft text-brand">
             <Inbox className="size-6" />
@@ -84,9 +139,21 @@ export default function ApplicationsPage() {
         </div>
       )}
 
+      {/* Empty: the filters match nothing */}
+      {!isPending && !isError && total === 0 && hasFilters && (
+        <div className="rounded-2xl border border-dashed border-line bg-surface/50 px-6 py-16 text-center">
+          <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-surface-2 text-muted">
+            <SearchX className="size-6" />
+          </div>
+          <p className="mt-4 font-medium">No application matches</p>
+          <p className="mt-1 text-sm text-muted">Try another word or remove a filter.</p>
+          <button onClick={clearFilters} className={`${ui.btnGhost} mt-4 border border-line`}>Clear filters</button>
+        </div>
+      )}
+
       {/* Table */}
-      {applications.length > 0 && (
-        <div className={`${ui.card} overflow-hidden`}>
+      {total > 0 && (
+        <div className={`${ui.card} overflow-hidden transition-opacity ${isFetching ? "opacity-60" : ""}`}>
           <table className="w-full text-left text-sm">
             <thead className="border-b border-line bg-surface-2/50 text-[11px] font-semibold uppercase tracking-wider text-muted">
               <tr>
@@ -142,6 +209,14 @@ export default function ApplicationsPage() {
               ))}
             </tbody>
           </table>
+
+          <Pagination
+            page={data.page}
+            pages={data.pages}
+            total={total}
+            limit={data.limit}
+            onChange={(p) => setParam("page", p)}
+          />
         </div>
       )}
     </div>

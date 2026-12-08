@@ -1,14 +1,16 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { applicationsApi } from "../api/applications";
 
 // The "key" names a piece of cached data. Everything about applications starts with "applications".
 const KEY = ["applications"];
 
-// READ: the list
-export function useApplications() {
+// READ: one page of the list, for given filters
+// Each combination of filters is cached separately: ["applications", "list", { q, status, … }]
+export function useApplications(params = {}) {
   return useQuery({
-    queryKey: KEY,
-    queryFn: () => applicationsApi.list().then((d) => d.applications),
+    queryKey: [...KEY, "list", params],
+    queryFn: () => applicationsApi.list(params), // → { applications, page, limit, total, pages }
+    placeholderData: keepPreviousData, // keep showing the old page while the new one loads (no flicker)
   });
 }
 
