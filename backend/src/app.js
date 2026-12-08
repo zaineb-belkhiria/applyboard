@@ -1,0 +1,39 @@
+import express from "express";
+import cors from "cors";
+import swaggerUi from "swagger-ui-express";
+import swaggerSpec from "./docs/swagger.js";
+
+const app = express();
+
+// 1) CORS: which websites may call the API (several, separated by commas in .env)
+const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
+  .split(",")
+  .map((url) => url.trim());
+app.use(cors({ origin: allowedOrigins }));
+
+// 2) Read JSON bodies → req.body
+app.use(express.json());
+// Swagger page: http://localhost:5000/api/docs
+app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
+  swaggerOptions: { persistAuthorization: true },
+}));
+// 3) Routes
+app.get("/api/health", (req, res) => {
+  res.json({ status: "ok", time: new Date().toISOString() });
+});
+
+// 4) No route matched → 404 (always AFTER the routes)
+app.use((req, res) => {
+  res.status(404).json({ message: `Route introuvable : ${req.originalUrl}` });
+});
+
+// 5) Error handler (4 parameters, always LAST)
+app.use((err, req, res, next) => {
+  if (err.type === "entity.parse.failed") {
+    return res.status(400).json({ message: "JSON invalide." });
+  }
+  console.error(err);
+  res.status(500).json({ message: "Erreur serveur." });
+});
+
+export default app;
