@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Application from "../models/Application.js";
+import { STATUSES } from "../constants/applications.js";
 
 // The filter used by EVERY query: only my applications
 const mine = (req, extra = {}) => ({ owner: req.user.id, ...extra });
@@ -107,6 +108,63 @@ export const deleteApplication = async (req, res, next) => {
     const application = await Application.findOneAndDelete(mine(req, { _id: req.params.id }));
     if (!application) return res.status(404).json({ message: "Application not found." });
     res.json({ message: "Application deleted." });
+  } catch (err) {
+    next(err);
+  }
+};
+// GET /api/applications/board → every application, grouped by column, in card order
+export const getBoard = async (req, res, next) => {
+  try {
+    const applications = await Application.find(mine(req)).sort({ order: 1, createdAt: 1 });
+    const board = Object.fromEntries(STATUSES.map((s) => [s, []])); // { wishlist: [], applied: [], … }
+    for (const a of applications) board[a.status].push(a);
+    res.json({ board });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// PATCH /api/applications/:id/move  { status, index }
+// Drops a card into column `status` at position `index`, then renumbers the columns
+export const moveApplication = async (req, res, next) => {
+  try {
+    const { status, index } = req.body;
+    const card = await Application.findOne(mine(req, { _id: req.params.id }));
+    if (!card) return res.status(404).json({ message: "Application not found." });
+
+    const from = card.status;
+
+    // The target column WITHOUT the moved card, in its current order
+    const column = await Application.find(mine(req, { status, _id: { $ne: card._id } }))
+      .sort({ order: 1, createdAt: 1 })
+      .select("_id");
+    const ids = column.map((c) => c._id);
+    ids.splice(Math.min(index, ids.length), 0, card._id); // insert the card at its new place
+
+    // One update per card: order = its position (0, 1, 2…)
+    const ops = ids.map((id, i) => ({
+      updateOne: { filter: { _id: id, owner: card.owner }, update: { $set: { order: i } } },
+    }));
+
+    // The moved card also gets its new status (and appliedAt the first time it reaches "applied")
+    const cardSet = { status, order: ids.indexOf(card._id) };
+    if (status === "applied" && !card.appliedAt) cardSet.appliedAt = new Date();
+    ops.push({ updateOne: { filter: { _id: card._id, owner: card.owner }, update: { $set: cardSet } } });
+
+    // If it left another column, close the gap there too
+    if (from !== status) {
+      const old = await Application.find(mine(req, { status: from, _id: { $ne: card._id } }))
+        .sort({ order: 1, createdAt: 1 })
+        .select("_id");
+      old.forEach((c, i) =>
+        ops.push({ updateOne: { filter: { _id: c._id, owner: card.owner }, update: { $set: { order: i } } } })
+      );
+    }
+
+    await Application.bulkWrite(ops); // all updates in ONE trip to the database
+
+    const application = await Application.findById(card._id);
+    res.json({ application });
   } catch (err) {
     next(err);
   }

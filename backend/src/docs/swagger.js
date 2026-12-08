@@ -99,6 +99,25 @@ const swaggerSpec = {
         responses: { 201: { description: "{ application }" }, 400: { description: "Invalid data" } },
       },
     },
+        "/api/applications/board": {
+      get: {
+        tags: ["Applications"],
+        summary: "All my applications grouped by column (for the Kanban board)",
+        responses: { 200: { description: "{ board: { wishlist: [], applied: [], interview: [], offer: [], rejected: [] } }" } },
+      },
+    },
+    "/api/applications/{id}/move": {
+      parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+      patch: {
+        tags: ["Applications"],
+        summary: "Move a card to a column and position (drag & drop)",
+        requestBody: {
+          required: true,
+          content: { "application/json": { example: { status: "interview", index: 0 } } },
+        },
+        responses: { 200: { description: "{ application }" }, 400: { description: "Invalid data" }, 404: { description: "Not found" } },
+      },
+    },
     "/api/applications/{id}": {
       parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
       get: {

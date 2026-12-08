@@ -47,3 +47,11 @@ export const listQuerySchema = z.object({
   page: z.coerce.number({ error: "Page must be a number." }).int().min(1, "Page must be 1 or more.").default(1),
   limit: z.coerce.number({ error: "Limit must be a number." }).int().min(1).max(100, "Limit can't be more than 100.").default(10),
 });
+// PATCH /api/applications/:id/move → { status: "interview", index: 0 }
+export const moveSchema = z.object(
+  {
+    status: z.enum(STATUSES, { error: "Invalid status." }),
+    index: z.number({ error: "Index must be a number." }).int().min(0, "Index must be 0 or more."),
+  },
+  { error: "Request body must be a JSON object." }
+);

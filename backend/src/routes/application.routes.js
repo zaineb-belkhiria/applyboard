@@ -5,6 +5,8 @@ import {
   createApplication,
   updateApplication,
   deleteApplication,
+  getBoard,
+  moveApplication,
 } from "../controllers/application.controller.js";
 import { protect } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
@@ -14,6 +16,7 @@ import {
   createApplicationSchema,
   updateApplicationSchema,
   listQuerySchema,
+  moveSchema,
 } from "../validators/application.schemas.js";
 
 const router = express.Router();
@@ -23,6 +26,10 @@ router.use(protect); // every route below needs to be logged in
 router.route("/")
   .get(validateQuery(listQuerySchema), getApplications)
   .post(validate(createApplicationSchema), createApplication);
+
+// ⚠️ "/board" must come BEFORE "/:id", otherwise Express thinks "board" is an id
+router.get("/board", getBoard);
+router.patch("/:id/move", validateId, validate(moveSchema), moveApplication);
 
 router.route("/:id")
   .get(validateId, getApplication)
