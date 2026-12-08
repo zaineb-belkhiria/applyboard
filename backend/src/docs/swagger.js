@@ -58,6 +58,57 @@ const swaggerSpec = {
     "/api/auth/me": {
       get: { tags: ["Auth"], summary: "Who am I? (needs the cookie)", responses: { 200: { description: "{ user }" }, 401: { description: "Not logged in" } } },
     },
+        "/api/applications": {
+      get: {
+        tags: ["Applications"],
+        summary: "List my applications (newest first)",
+        responses: { 200: { description: "{ applications }" }, 401: { description: "Not logged in" } },
+      },
+      post: {
+        tags: ["Applications"],
+        summary: "Create an application",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              example: {
+                company: "Siemens",
+                position: "Software Engineering Intern",
+                location: "Munich, Germany",
+                type: "internship",
+                status: "applied",
+                url: "https://jobs.siemens.com/example",
+                deadline: "2026-12-20",
+                notes: "Pflichtpraktikum, 6 months",
+              },
+            },
+          },
+        },
+        responses: { 201: { description: "{ application }" }, 400: { description: "Invalid data" } },
+      },
+    },
+    "/api/applications/{id}": {
+      parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+      get: {
+        tags: ["Applications"],
+        summary: "Get one application",
+        responses: { 200: { description: "{ application }" }, 400: { description: "Invalid id" }, 404: { description: "Not found" } },
+      },
+      patch: {
+        tags: ["Applications"],
+        summary: "Update some fields",
+        requestBody: {
+          required: true,
+          content: { "application/json": { example: { status: "interview", notes: "Call on Monday" } } },
+        },
+        responses: { 200: { description: "{ application }" }, 400: { description: "Invalid data" }, 404: { description: "Not found" } },
+      },
+      delete: {
+        tags: ["Applications"],
+        summary: "Delete an application",
+        responses: { 200: { description: "Deleted" }, 404: { description: "Not found" } },
+      },
+    },
   },
 };
 
