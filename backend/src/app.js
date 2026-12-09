@@ -7,6 +7,7 @@ import authRoutes from "./routes/auth.routes.js";
 import applicationRoutes from "./routes/application.routes.js";
 
 const app = express();
+app.set("trust proxy", 1); // online, requests come through Render's proxy → read the real IP from it (needed by the rate limiter)
 
 // 1) CORS: which websites may call the API (several, separated by commas in .env)
 const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
