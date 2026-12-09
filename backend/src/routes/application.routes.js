@@ -7,6 +7,7 @@ import {
   deleteApplication,
   getBoard,
   moveApplication,
+  getStats,
 } from "../controllers/application.controller.js";
 import { protect } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
@@ -27,8 +28,9 @@ router.route("/")
   .get(validateQuery(listQuerySchema), getApplications)
   .post(validate(createApplicationSchema), createApplication);
 
-// ⚠️ "/board" must come BEFORE "/:id", otherwise Express thinks "board" is an id
+// ⚠️ "/board" and "/stats" must come BEFORE "/:id", otherwise Express thinks they are ids
 router.get("/board", getBoard);
+router.get("/stats", getStats);
 router.patch("/:id/move", validateId, validate(moveSchema), moveApplication);
 
 router.route("/:id")

@@ -106,6 +106,13 @@ const swaggerSpec = {
         responses: { 200: { description: "{ board: { wishlist: [], applied: [], interview: [], offer: [], rejected: [] } }" } },
       },
     },
+        "/api/applications/stats": {
+      get: {
+        tags: ["Applications"],
+        summary: "Numbers for the dashboard",
+        responses: { 200: { description: "{ total, sent, byStatus, byType, responseRate, interviewRate, perWeek, deadlines, followUps }" } },
+      },
+    },
     "/api/applications/{id}/move": {
       parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
       patch: {

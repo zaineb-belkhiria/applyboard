@@ -169,3 +169,71 @@ export const moveApplication = async (req, res, next) => {
     next(err);
   }
 };
+// GET /api/applications/stats → numbers for the dashboard
+export const getStats = async (req, res, next) => {
+  try {
+    const owner = new mongoose.Types.ObjectId(req.user.id); // aggregate() needs a real ObjectId
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const DAY = 24 * 60 * 60 * 1000;
+    const WEEK = 7 * DAY;
+    const in14Days = new Date(today.getTime() + 14 * DAY);
+    const eightWeeksAgo = new Date(today.getTime() - 8 * WEEK);
+
+    const [byStatusRaw, byTypeRaw, sentDates, deadlines, followUps] = await Promise.all([
+      // 1) How many cards per column: [{ _id: "applied", count: 4 }, …]
+      Application.aggregate([{ $match: { owner } }, { $group: { _id: "$status", count: { $sum: 1 } } }]),
+      // 2) How many per type
+      Application.aggregate([{ $match: { owner } }, { $group: { _id: "$type", count: { $sum: 1 } } }]),
+      // 3) The dates applications were sent, last 8 weeks (grouped by week below)
+      Application.find({ owner, appliedAt: { $gte: eightWeeksAgo } }).select("appliedAt -_id").lean(),
+      // 4) Deadlines in the next 14 days (wishlist and applied)
+      Application.find({ owner, status: { $in: ["wishlist", "applied"] }, deadline: { $gte: today, $lte: in14Days } })
+        .sort({ deadline: 1 }).limit(5).select("company position deadline status").lean(),
+      // 5) Follow-ups planned in the next 14 days (late ones too), still waiting for an answer
+      Application.find({ owner, status: { $in: ["applied", "interview"] }, followUpAt: { $ne: null, $lte: in14Days } })
+        .sort({ followUpAt: 1 }).limit(5).select("company position followUpAt status").lean(),
+    ]);
+
+    // [{ _id, count }] → { wishlist: 0, applied: 4, … } (every key present, even at 0)
+    const byStatus = Object.fromEntries(STATUSES.map((s) => [s, 0]));
+    for (const row of byStatusRaw) byStatus[row._id] = row.count;
+    const byType = Object.fromEntries(byTypeRaw.map((row) => [row._id, row.count]));
+
+    // Funnel: everything that left "wishlist" was actually sent
+    const total = Object.values(byStatus).reduce((a, b) => a + b, 0);
+    const sent = total - byStatus.wishlist;
+    const answered = byStatus.interview + byStatus.offer + byStatus.rejected;
+    const percent = (part) => (sent ? Math.round((part / sent) * 100) : 0);
+
+    // Applications sent per week: 8 buckets (oldest → this week), weeks start on Monday
+    const weekStart = (date) => {
+      const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); // go back to Monday
+      return d;
+    };
+    const firstWeek = new Date(weekStart(today).getTime() - 7 * WEEK);
+    const perWeek = Array.from({ length: 8 }, (_, i) => ({
+      week: new Date(firstWeek.getTime() + i * WEEK).toISOString(), // the Monday of that week
+      count: 0,
+    }));
+    for (const { appliedAt } of sentDates) {
+      const i = Math.round((weekStart(appliedAt) - firstWeek) / WEEK);
+      if (perWeek[i]) perWeek[i].count++;
+    }
+
+    res.json({
+      total,
+      sent,
+      byStatus,
+      byType,
+      responseRate: percent(answered), // % of sent applications that got any answer
+      interviewRate: percent(byStatus.interview + byStatus.offer), // % that reached an interview
+      perWeek,
+      deadlines,
+      followUps,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
