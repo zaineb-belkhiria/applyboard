@@ -13,6 +13,7 @@ export const applicationsApi = {
   create: (data) => request("/applications", { method: "POST", body: data }),
   update: (id, data) => request(`/applications/${id}`, { method: "PATCH", body: data }),
   remove: (id) => request(`/applications/${id}`, { method: "DELETE" }),
-    board: () => request("/applications/board"),
+  board: () => request("/applications/board"),
+  stats: () => request("/applications/stats"),
   move: (id, data) => request(`/applications/${id}/move`, { method: "PATCH", body: data }),
 };
