@@ -121,8 +121,7 @@ export default function ApplicationsPage() {
         title={imported ? "Check the imported job" : "New application"}
         description={
           imported
-            ? `Filled from ${imported.draft.source}${imported.found === "meta" ? " (only the basics were found)" : ""}. Check it, then save.`
-            : "Add a role you want to apply for, or already did."
+            ? `Filled from ${imported.provider ? `${imported.provider}'s official API` : imported.draft.source}${imported.found === "meta" ? " (only the basics were found)" : ""}. Check it, then save.`            : "Add a role you want to apply for, or already did."
         }
         onClose={closeNew}
       >

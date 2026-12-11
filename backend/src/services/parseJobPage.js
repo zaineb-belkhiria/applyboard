@@ -6,7 +6,7 @@
 // We read THAT instead of guessing from the visible text.
 // ─────────────────────────────────────────────────────────────
 
-const decodeEntities = (s = "") =>
+export const decodeEntities = (s = "") =>
   s
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")
@@ -17,7 +17,7 @@ const decodeEntities = (s = "") =>
     .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
 
 // "<p>Hello<br>world</p>" → "Hello\nworld"
-const htmlToText = (html = "") =>
+export const htmlToText = (html = "") =>
   decodeEntities(
     String(html)
       .replace(/<(br|\/p|\/li|\/h\d)\s*\/?>/gi, "\n")
@@ -27,7 +27,7 @@ const htmlToText = (html = "") =>
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 
-const cut = (s, max) => (s && s.length > max ? s.slice(0, max - 1).trimEnd() + "…" : s);
+export const cut = (s, max) => (s && s.length > max ? s.slice(0, max - 1).trimEnd() + "…" : s);
 
 // All JSON-LD objects of the page, flattened (some sites use arrays or "@graph")
 function readJsonLd(html) {
@@ -99,7 +99,7 @@ const toDate = (value) => {
   return d && !Number.isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : "";
 };
 
-// MAIN FUNCTION → { draft, found: "jobposting" | "meta" }
+// MAIN FUNCTION → { draft, found: "jobposting" | "meta" | "none" }
 export function parseJobPage(html, pageUrl) {
   const host = new URL(pageUrl).hostname.replace(/^www\./, "");
   const job = readJsonLd(html).find(isJobPosting);
@@ -123,7 +123,14 @@ export function parseJobPage(html, pageUrl) {
 
   // No structured data: take what we can from the page's title tags…
   const siteName = readMeta(html, "og:site_name");
-  const rawTitle = readMeta(html, "og:title") || decodeEntities(html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1] || "").trim();
+  const pageTitle = decodeEntities(html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1] || "").trim();
+
+  // "Job Application for Frontend Intern at ACME" (classic Greenhouse/Workable style)
+  const applyFor = pageTitle.match(/^job application for\s+(.+?)\s+at\s+(.+)$/i);
+
+  // og:title is sometimes just the company name ("commercetools") → then it is NOT the position
+  const ogTitle = readMeta(html, "og:title");
+  const rawTitle = applyFor?.[1] || (ogTitle && ogTitle.toLowerCase() !== siteName.toLowerCase() ? ogTitle : pageTitle);
   const title = cleanTitle(rawTitle, siteName);
   const onJobBoard = JOB_BOARDS.some((board) => host.includes(board));
 
@@ -131,12 +138,12 @@ export function parseJobPage(html, pageUrl) {
   if (!title) return { draft: {}, found: "none" };
 
   const draft = {
-    company: onJobBoard ? "" : siteName, // on Talent.com, "Talent.com" is the website, not the employer
+    company: applyFor?.[2] || (onJobBoard ? "" : siteName), // on Talent.com, "Talent.com" is the website, not the employer
     position: title,
     type: guessType(title),
     url: pageUrl,
     source: host,
-    notes: cut(readMeta(html, "og:description") || readMeta(html, "description"), 4000),
+    notes: cut(htmlToText(readMeta(html, "og:description") || readMeta(html, "description")), 4000), // may contain HTML
   };
   return { draft: fit(draft), found: "meta" };
 }
@@ -152,6 +159,7 @@ function cleanTitle(title, siteName) {
   let t = title;
   if (siteName) t = t.replace(new RegExp(`\\s*[|\\-–—:]\\s*${siteName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "i"), "");
   t = t.replace(/\s*[|–—]\s*[^|–—]*\.(com|de|io|net|org)\s*$/i, "").trim(); // "… | Talent.com"
+  if (siteName && t.toLowerCase() === siteName.toLowerCase()) return ""; // just the company/site name
   return GENERIC.test(t) ? "" : cut(t, 120);
 }
 
@@ -159,7 +167,7 @@ function cleanTitle(title, siteName) {
 const LIMITS = { company: 100, position: 120, location: 100, source: 60, salary: 60, notes: 4000 };
 
 // Cut long values and remove empty ones (the form keeps its own defaults for them)
-const fit = (obj) =>
+export const fit = (obj) =>
   Object.fromEntries(
     Object.entries(obj)
       .filter(([, v]) => v !== "" && v != null)

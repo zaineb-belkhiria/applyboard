@@ -56,8 +56,8 @@ async function assertPublicUrl(rawUrl) {
   return url;
 }
 
-// Returns { html, finalUrl }
-export async function fetchPublicPage(rawUrl) {
+// Returns { html, finalUrl }  (or the JSON text, with { json: true })
+export async function fetchPublicPage(rawUrl, { json = false } = {}) {
   let url = await assertPublicUrl(rawUrl);
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
@@ -68,7 +68,7 @@ export async function fetchPublicPage(rawUrl) {
         signal: AbortSignal.timeout(TIMEOUT_MS),
         headers: {
           "User-Agent": "Mozilla/5.0 (compatible; ApplyBoardBot/1.0; +https://applyboard-rouge.vercel.app)",
-          Accept: "text/html,application/xhtml+xml",
+          Accept: json ? "application/json" : "text/html,application/xhtml+xml",
           "Accept-Language": "de,en;q=0.8",
         },
       });
@@ -82,8 +82,10 @@ export async function fetchPublicPage(rawUrl) {
       url = await assertPublicUrl(new URL(res.headers.get("location"), url).toString());
       continue;
     }
-    if (!res.ok) throw new ImportError(`The website answered with an error (${res.status}). Some sites block robots.`, 502);
-    if (!(res.headers.get("content-type") || "").includes("html")) throw new ImportError("This link is not a web page.");
+    // 404 Not Found / 410 Gone → the job ad was removed
+    if (res.status === 404 || res.status === 410) throw new ImportError("This job ad no longer exists. It was probably filled or taken down.", 404);    if (!res.ok) throw new ImportError(`The website answered with an error (${res.status}). Some sites block robots.`, 502);
+    const type = res.headers.get("content-type") || "";
+    if (!type.includes(json ? "json" : "html")) throw new ImportError("This link is not a web page.");
 
     // Read the body, but stop if it is too big
     const reader = res.body.getReader();
