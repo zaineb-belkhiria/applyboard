@@ -99,6 +99,23 @@ const swaggerSpec = {
         responses: { 201: { description: "{ application }" }, 400: { description: "Invalid data" } },
       },
     },
+        "/api/import": {
+      post: {
+        tags: ["Import"],
+        summary: "Read a job ad link and return a draft application (nothing is saved)",
+        requestBody: {
+          required: true,
+          content: { "application/json": { example: { url: "https://www.stepstone.de/stellenangebote--example.html" } } },
+        },
+        responses: {
+          200: { description: "{ draft: { company, position, location, type, url, source, deadline, salary, notes }, found: 'jobposting' | 'meta' }" },
+          400: { description: "Invalid or forbidden link (private address, bad port…)" },
+          422: { description: "No job information found on the page" },
+          429: { description: "Too many imports (30 per hour)" },
+          502: { description: "The website could not be reached or blocked us" },
+        },
+      },
+    },
         "/api/applications/board": {
       get: {
         tags: ["Applications"],

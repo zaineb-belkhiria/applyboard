@@ -5,6 +5,7 @@ import swaggerSpec from "./docs/swagger.js";
 import cookieParser from "cookie-parser";
 import authRoutes from "./routes/auth.routes.js";
 import applicationRoutes from "./routes/application.routes.js";
+import importRoutes from "./routes/import.routes.js";
 
 const app = express();
 app.set("trust proxy", 1); // online, requests come through Render's proxy → read the real IP from it (needed by the rate limiter)
@@ -28,6 +29,7 @@ app.get("/api/health", (req, res) => {
 });
 app.use("/api/applications", applicationRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/import", importRoutes);
 // 4) No route matched → 404 (always AFTER the routes)
 app.use((req, res) => {
   res.status(404).json({ message: `Route introuvable : ${req.originalUrl}` });

@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { CalendarClock, Inbox, MapPin, Plus, SearchX } from "lucide-react";
+import { CalendarClock, Inbox, MapPin, Plus, SearchX, Sparkles } from "lucide-react";
 import { useApplications, useCreateApplication } from "../hooks/useApplications";
 import { useDebounce } from "../hooks/useDebounce";
 import Modal from "../components/Modal";
 import ApplicationForm from "../components/ApplicationForm";
 import ApplicationFilters from "../components/ApplicationFilters";
+import ImportLinkModal from "../components/ImportLinkModal";
 import Pagination from "../components/Pagination";
 import StatusBadge from "../components/StatusBadge";
 import { typeLabel } from "../lib/constants";
@@ -61,13 +62,23 @@ export default function ApplicationsPage() {
   const applications = data?.applications ?? [];
   const total = data?.total ?? 0;
 
-  // New application
+  // New application (empty, or pre-filled by an import)
   const [showNew, setShowNew] = useState(false);
+  const [showImport, setShowImport] = useState(false);
+  const [imported, setImported] = useState(null); // { draft, found } from /api/import
   const create = useCreateApplication();
-  const handleCreate = (form) => create.mutate(form, { onSuccess: () => setShowNew(false) });
   const closeNew = () => {
     setShowNew(false);
+    setImported(null);
     create.reset();
+  };
+  const handleCreate = (form) => create.mutate(form, { onSuccess: closeNew });
+
+  // The import worked → open the normal form with the draft inside
+  const handleImported = (result) => {
+    setShowImport(false);
+    setImported(result);
+    setShowNew(true);
   };
 
   return (
@@ -80,11 +91,19 @@ export default function ApplicationsPage() {
             {isPending ? "Loading…" : `${total} application${total === 1 ? "" : "s"}${hasFilters ? " match your filters" : " tracked"}`}
           </p>
         </div>
-        <button onClick={() => setShowNew(true)} className={ui.btnPrimary}>
-          <Plus className="size-4" strokeWidth={2.5} />
-          New application
-        </button>
+        <div className="flex gap-2">
+          <button onClick={() => setShowImport(true)} className={`${ui.btnGhost} border border-line bg-surface`}>
+            <Sparkles className="size-4 text-brand" />
+            Import from link
+          </button>
+          <button onClick={() => setShowNew(true)} className={ui.btnPrimary}>
+            <Plus className="size-4" strokeWidth={2.5} />
+            New application
+          </button>
+        </div>
       </div>
+
+      <ImportLinkModal open={showImport} onClose={() => setShowImport(false)} onImported={handleImported} />
 
       <ApplicationFilters
         search={search}
@@ -97,9 +116,21 @@ export default function ApplicationsPage() {
         hasFilters={hasFilters}
       />
 
-      <Modal open={showNew} title="New application" description="Add a role you want to apply for, or already did." onClose={closeNew}>
+      <Modal
+        open={showNew}
+        title={imported ? "Check the imported job" : "New application"}
+        description={
+          imported
+            ? `Filled from ${imported.draft.source}${imported.found === "meta" ? " (only the basics were found)" : ""}. Check it, then save.`
+            : "Add a role you want to apply for, or already did."
+        }
+        onClose={closeNew}
+      >
         {create.isError && !create.error.errors?.length && <p className={`${ui.alert} mb-4`}>{create.error.message}</p>}
+        {/* key: a new draft gives a NEW form (useState only reads `initial` the first time) */}
         <ApplicationForm
+          key={imported ? imported.draft.url : "empty"}
+          initial={imported?.draft}
           onSubmit={handleCreate}
           onCancel={closeNew}
           submitting={create.isPending}
