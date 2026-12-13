@@ -74,7 +74,7 @@ export default function ProfilePage() {
           className={`${ui.input} min-h-80 font-mono text-[13px] leading-relaxed`}
           value={cv}
           onChange={(e) => setCv(e.target.value.slice(0, MAX))}
-          placeholder={"Zaineb …\n3rd-year Computer Science student, ESSTHS (Tunisia)\n\nSkills: JavaScript, React, Node.js, Express, MongoDB, SQL, Python, Git\nProjects: ApplyBoard — MERN application tracker (live on Vercel + Render)\nLanguages: Arabic (native), French (C1), English (C1), German (B1)"}
+          placeholder={"Your name — what you study or do\n\nSkills: …\nProjects: …\nExperience: …\nLanguages: English (C1), …"}
           disabled={isPending}
         />
 

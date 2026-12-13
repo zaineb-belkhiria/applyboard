@@ -1,5 +1,6 @@
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { LayoutDashboard, ListChecks, LogOut, SquareKanban, UserRound } from "lucide-react";import { useAuth } from "../context/AuthContext";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { FlaskConical, LayoutDashboard, ListChecks, LogOut, SquareKanban, UserRound } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
 import Logo from "./Logo";
 import ThemeToggle from "./ThemeToggle";
 
@@ -7,7 +8,7 @@ const links = [
   { to: "/board", label: "Board", icon: SquareKanban },
   { to: "/applications", label: "Applications", icon: ListChecks },
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { to: "/profile", label: "Profile & CV", icon: UserRound },
+  { to: "/profile", label: "Profile & CV", icon: UserRound },
 ];
 
 const linkClass = ({ isActive }) =>
@@ -22,7 +23,7 @@ export default function Layout() {
 
   const handleLogout = async () => {
     await logout();
-    navigate("/login", { replace: true });
+    navigate("/", { replace: true });
   };
 
   const initials = user.name
@@ -78,6 +79,24 @@ export default function Layout() {
       <main className="relative min-w-0 flex-1">
         {/* soft emerald glow at the top, stronger in dark mode */}
         <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(60%_100%_at_50%_0%,rgb(16_185_129/0.08),transparent)] dark:bg-[radial-gradient(60%_100%_at_50%_0%,rgb(16_185_129/0.14),transparent)]" />
+        {/* Demo accounts: say it clearly, and invite to sign up */}
+        {user.isDemo && (
+          <div className="relative flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-amber-500/20 bg-amber-500/10 px-4 py-2 text-center text-sm text-amber-900 dark:text-amber-200">
+            <FlaskConical className="size-4" />
+            <span>You're exploring a <b>demo account</b>. Everything works, and it's deleted after 24 hours.</span>
+            <Link
+              to="/signup"
+              onClick={async (e) => {
+                e.preventDefault();
+                await logout(); // leave the demo first, otherwise /signup sends us back to the board
+                navigate("/signup");
+              }}
+              className="font-semibold underline underline-offset-2"
+            >
+              Create my own account →
+            </Link>
+          </div>
+        )}
         <div className="relative mx-auto max-w-6xl px-8 py-10">
           <Outlet />
         </div>

@@ -1,4 +1,5 @@
 import { TYPES } from "../constants/applications.js";
+import { LANGUAGE_NAMES } from "../constants/languages.js";
 
 // ─────────────────────────────────────────────────────────────
 // What we ask the AI, and the exact JSON shape we want back.
@@ -13,7 +14,7 @@ const DATA_ONLY =
 // 1) Job ad text → fields of the form
 export const EXTRACT = {
   system:
-    "You extract structured data from job ads for German internships, working-student jobs, theses and jobs. " +
+    "You extract structured data from job ads from any country: internships, part-time student jobs, theses and full-time jobs. " +
     "Answer in the language of the job ad for free text. Use an empty string when a value is not in the ad: never invent. " +
     DATA_ONLY,
   schema: {
@@ -21,8 +22,14 @@ export const EXTRACT = {
     properties: {
       company: { type: "string", description: "Hiring company name" },
       position: { type: "string", description: "Job title, without the company" },
-      location: { type: "string", description: "City and country, e.g. 'Munich, Germany'. Add '(remote possible)' if stated." },
-      type: { type: "string", enum: TYPES, description: "internship = Praktikum/Pflichtpraktikum; working-student = Werkstudent; thesis = Bachelor/Master thesis; job = anything else" },
+      location: { type: "string", description: "City and country, e.g. 'Amsterdam, Netherlands', or 'Remote'. Add '(remote possible)' if stated." },
+      type: {
+        type: "string",
+        enum: TYPES,
+        description:
+          "internship = internship / Praktikum / stage / prácticas / co-op; working-student = part-time job for students (Werkstudent, student job); " +
+          "thesis = Bachelor/Master thesis or research project; job = anything else (full-time, graduate, junior)",
+      },
       deadline: { type: "string", description: "Application deadline as YYYY-MM-DD, or empty" },
       salary: { type: "string", description: "Pay as written, e.g. '2,000 EUR / month', or empty" },
       contactName: { type: "string" },
@@ -36,7 +43,7 @@ export const EXTRACT = {
 // 2) Job ad + CV → match analysis
 export const ANALYZE = {
   system:
-    "You are a careful career coach for international students applying in Germany. " +
+    "You are a careful career coach for students and early-career candidates applying anywhere in the world. " +
     "Compare the candidate's CV with the job ad honestly: do not flatter, do not invent experience the CV does not show. " +
     "Write every sentence in English, short and concrete. " +
     DATA_ONLY,
@@ -75,16 +82,18 @@ export const ANALYZE = {
   prompt: (job, cv) => `<job_ad>\n${job}\n</job_ad>\n\n<cv>\n${cv}\n</cv>\n\nAnalyze how well this candidate matches the job.`,
 };
 
-// 3) Job ad + CV → cover letter
+// 3) Job ad + CV → cover letter, in the chosen language, following that country's habits
+const LETTER_STYLE = {
+  de: "Write a German 'Anschreiben': formal Sie-form, subject line 'Bewerbung als …', 'Sehr geehrte Damen und Herren,' (or the contact's name), end with 'Mit freundlichen Grüßen' and the name.",
+  fr: "Write a French 'lettre de motivation': vouvoiement, subject line 'Candidature au poste de …', 'Madame, Monsieur,' (or the contact's name), end with a classic French closing formula and the name.",
+  es: "Write a Spanish 'carta de presentación': formal usted-form, subject line, 'Estimado/a equipo de selección:' (or the contact's name), end with 'Atentamente,' and the name.",
+  en: "Write an English cover letter: subject line, 'Dear Hiring Team,' (or the contact's name), end with 'Kind regards,' and the name.",
+};
 export const LETTER = {
   system: (language) =>
-    (language === "de"
-      ? "Du schreibst ein professionelles deutsches Anschreiben (Bewerbungsanschreiben) nach DIN-5008-Stil, " +
-        "Sie-Form, ca. 250–350 Wörter. Beginne mit dem Betreff (z. B. 'Bewerbung als …'), dann 'Sehr geehrte Damen und Herren,' " +
-        "(oder den Namen der Kontaktperson, falls bekannt). Ende mit 'Mit freundlichen Grüßen' und dem Namen. "
-      : "You write a professional English cover letter for a German company, about 250–350 words. " +
-        "Start with a subject line, then 'Dear Hiring Team,' (or the contact person's name if known). End with 'Kind regards,' and the name. ") +
-    "Use ONLY facts from the CV: never invent degrees, companies, dates or skills. Mention 2 or 3 concrete links between the CV and the job. " +
+    `You write professional cover letters in ${LANGUAGE_NAMES[language]}, about 250–350 words. ${LETTER_STYLE[language]} ` +
+    "Use ONLY facts from the CV: never invent degrees, companies, dates or skills. Mention 2 or 3 concrete links between the CV and the job, " +
+    "and one specific reason to join this company taken from the job ad. " +
     "No address block, no date, no placeholders in brackets. Plain text only, no markdown. " +
     DATA_ONLY,
   prompt: ({ job, cv, name, company, position, contact }) =>
@@ -93,7 +102,6 @@ export const LETTER = {
 };
 
 // 4) Any text → another language (to understand a letter before sending it)
-const LANGUAGE_NAMES = { en: "English", fr: "French", de: "German" };
 export const TRANSLATE = {
   system: (to) =>
     `You translate texts into ${LANGUAGE_NAMES[to]}. Translate faithfully: keep the meaning, the tone, ` +

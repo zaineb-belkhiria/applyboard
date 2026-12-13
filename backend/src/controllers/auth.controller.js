@@ -1,6 +1,9 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import crypto from "node:crypto";
 import User from "../models/User.js";
+import Application from "../models/Application.js";
+import { DEMO_CV, demoApplications } from "../services/demoData.js";
 
 const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000; // in milliseconds
 
@@ -13,7 +16,7 @@ const cookieOptions = {
 };
 
 // Only the fields the frontend may see
-const publicUser = (u) => ({ id: u._id, name: u.name, email: u.email, role: u.role });
+const publicUser = (u) => ({ id: u._id, name: u.name, email: u.email, role: u.role, isDemo: u.isDemo });
 
 // Creates the token and puts it in the cookie
 const sendAuth = (res, status, user) => {
@@ -52,6 +55,36 @@ export const login = async (req, res, next) => {
     }
 
     sendAuth(res, 200, user);
+  } catch (err) {
+    next(err);
+  }
+};
+
+// POST /api/auth/demo → a fresh private sandbox, full of realistic data, deleted after 24 h
+export const demo = async (req, res, next) => {
+  try {
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const id = crypto.randomBytes(6).toString("hex");
+    const user = await User.create({
+      name: "Alex Morgan",
+      email: `demo-${id}@demo.applyboard.app`,
+      password: await bcrypt.hash(crypto.randomBytes(24).toString("hex"), 10), // random: nobody can log in with it
+      isDemo: true,
+      expiresAt,
+      cvText: DEMO_CV,
+    });
+
+    // "order" = position in its column, like real cards
+    const perColumn = {};
+    const docs = demoApplications().map((a) => ({
+      ...a,
+      owner: user._id,
+      order: (perColumn[a.status] = (perColumn[a.status] ?? -1) + 1),
+      expiresAt,
+    }));
+    await Application.insertMany(docs);
+
+    sendAuth(res, 201, user);
   } catch (err) {
     next(err);
   }

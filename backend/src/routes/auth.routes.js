@@ -1,6 +1,6 @@
 import express from "express";
 import rateLimit from "express-rate-limit";
-import { signup, login, logout, me } from "../controllers/auth.controller.js";
+import { signup, login, logout, me, demo } from "../controllers/auth.controller.js";
 import { protect } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
 import { signupSchema, loginSchema } from "../validators/auth.schemas.js";
@@ -18,6 +18,16 @@ const authLimiter = rateLimit({
   message: { message: "Too many attempts, try again in 15 minutes." },
 });
 
+// Each demo creates an account + 12 applications → max 10 per hour per IP
+const demoLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { message: "Too many demo accounts from your network. Try again later or sign up." },
+});
+
+router.post("/demo", demoLimiter, demo);
 router.post("/signup", authLimiter, validate(signupSchema), signup);
 router.post("/login", authLimiter, validate(loginSchema), login);
 router.post("/logout", logout);

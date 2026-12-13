@@ -10,10 +10,18 @@ export const STATUSES = [
 
 export const TYPES = [
   { value: "internship", label: "Internship" },
-  { value: "working-student", label: "Working student" },
+  { value: "working-student", label: "Part-time / student job" },
   { value: "job", label: "Job" },
   { value: "thesis", label: "Thesis" },
 ];
 
 export const statusInfo = (value) => STATUSES.find((s) => s.value === value) ?? STATUSES[0];
 export const typeLabel = (value) => TYPES.find((t) => t.value === value)?.label ?? value;
+
+// Languages for cover letters and translations (same list as backend/src/constants/languages.js)
+export const LANGUAGES = [
+  { value: "en", label: "English" },
+  { value: "fr", label: "Français" },
+  { value: "de", label: "Deutsch" },
+  { value: "es", label: "Español" },
+];

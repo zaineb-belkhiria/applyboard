@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LANGUAGES } from "../constants/languages.js";
 
 export const extractSchema = z.object(
   {
@@ -12,7 +13,7 @@ export const extractSchema = z.object(
 );
 
 export const letterSchema = z.object(
-  { language: z.enum(["de", "en"], { error: "Language must be de or en." }).default("de") },
+  { language: z.enum(LANGUAGES, { error: "Unknown language." }).default("en") },
   { error: "Request body must be a JSON object." }
 );
 
@@ -24,7 +25,7 @@ export const profileSchema = z.object(
 export const translateSchema = z.object(
   {
     text: z.string({ error: "Nothing to translate." }).trim().min(1, "Nothing to translate.").max(8000, "This text is too long to translate."),
-    to: z.enum(["en", "fr", "de"], { error: "Language must be en, fr or de." }),
+    to: z.enum(LANGUAGES, { error: "Unknown language." }),
   },
   { error: "Request body must be a JSON object." }
 );

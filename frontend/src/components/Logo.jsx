@@ -8,7 +8,7 @@ export default function Logo({ subtitle = true }) {
       </div>
       <div className="leading-tight">
         <p className="text-[15px] font-semibold tracking-tight text-fg">ApplyBoard</p>
-        {subtitle && <p className="text-xs text-muted">Internships in Germany</p>}
+        {subtitle && <p className="text-xs text-muted">Job search, organised</p>}
       </div>
     </div>
   );

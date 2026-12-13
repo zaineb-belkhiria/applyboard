@@ -5,6 +5,7 @@ import { Check, Copy, Languages, Loader2, Minus, PenLine, RefreshCw, Sparkles, X
 import { useAnalyze, useCoverLetter } from "../hooks/useAi";
 import { aiApi } from "../api/ai";
 import { formatDate } from "../lib/dates";
+import { LANGUAGES } from "../lib/constants";
 import { ui } from "../lib/ui";
 
 // A ring that fills up to the score (pure SVG: no chart library)
@@ -118,16 +119,12 @@ function TextBox({ text, tone = "default" }) {
   );
 }
 
-const TRANSLATE_TO = [
-  { value: "en", label: "English" },
-  { value: "fr", label: "Français" },
-  { value: "de", label: "Deutsch" },
-];
+const TRANSLATE_TO = LANGUAGES;
 
 function CoverLetter({ app }) {
   const write = useCoverLetter();
   const translate = useMutation({ mutationFn: ({ text, to }) => aiApi.translate(text, to) });
-  const [language, setLanguage] = useState(app.coverLetter?.language ?? "de");
+  const [language, setLanguage] = useState(app.coverLetter?.language ?? "en");
   const [to, setTo] = useState("en");
   const letter = app.coverLetter;
 
@@ -145,8 +142,7 @@ function CoverLetter({ app }) {
         </h3>
         <div className="flex items-center gap-2">
           <select value={language} onChange={(e) => setLanguage(e.target.value)} className="rounded-lg border border-line bg-surface px-2 py-1.5 text-sm" aria-label="Language">
-            <option value="de">Deutsch (Anschreiben)</option>
-            <option value="en">English</option>
+            {LANGUAGES.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
           </select>
           <button onClick={rewrite} disabled={write.isPending} className={`${ui.btnGhost} border border-line`}>
             {write.isPending ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4 text-brand" />}

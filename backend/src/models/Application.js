@@ -28,7 +28,7 @@ const applicationSchema = new mongoose.Schema(
       name: { type: String, trim: true, maxlength: 80, default: "" },
       email: { type: String, trim: true, lowercase: true, maxlength: 120, default: "" },
     },
-        notes: { type: String, maxlength: 5000, default: "" },
+    notes: { type: String, maxlength: 5000, default: "" },
 
     // Filled by the AI assistant (never sent by the form: zod removes unknown fields)
     analysis: {
@@ -44,9 +44,12 @@ const applicationSchema = new mongoose.Schema(
       default: null,
     },
     coverLetter: {
-      type: { text: String, language: { type: String, enum: ["de", "en"] }, createdAt: Date },
+      type: { text: String, language: String, createdAt: Date },
       default: null,
     },
+
+    // Only for demo data: deleted automatically with the demo account
+    expiresAt: { type: Date, default: null },
   },
   { timestamps: true }
 );
@@ -54,5 +57,6 @@ const applicationSchema = new mongoose.Schema(
 // Indexes: make the most frequent queries fast
 applicationSchema.index({ owner: 1, status: 1, order: 1 }); // the board
 applicationSchema.index({ owner: 1, createdAt: -1 });       // the list
+applicationSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 }); // demo data disappears by itself
 
 export default mongoose.models.Application || mongoose.model("Application", applicationSchema);

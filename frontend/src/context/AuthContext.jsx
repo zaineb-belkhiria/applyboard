@@ -29,13 +29,20 @@ export function AuthProvider({ children }) {
     return data.user;
   };
 
+  // "Try the demo": the server creates a sandbox account and logs us in
+  const tryDemo = async () => {
+    const data = await authApi.demo();
+    setUser(data.user);
+    return data.user;
+  };
+
   const logout = async () => {
     await authApi.logout(); // the server clears the cookie
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, signup, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, signup, logout, tryDemo }}>
       {children}
     </AuthContext.Provider>
   );

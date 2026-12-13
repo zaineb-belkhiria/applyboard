@@ -6,4 +6,5 @@ export const authApi = {
   login: (data) => request("/auth/login", { method: "POST", body: data }),
   logout: () => request("/auth/logout", { method: "POST" }),
   me: () => request("/auth/me"),
+  demo: () => request("/auth/demo", { method: "POST" }), // a fresh demo account, full of data
 };
