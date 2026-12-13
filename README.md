@@ -7,6 +7,8 @@ Import a job ad from a link, see how well your CV matches it, write the cover le
 
 [**Live demo**](https://applyboard-rouge.vercel.app) · [API docs (Swagger)](https://applyboard-api.onrender.com/api/docs)
 
+[![CI](https://github.com/zaineb-belkhiria/applyboard/actions/workflows/ci.yml/badge.svg)](https://github.com/zaineb-belkhiria/applyboard/actions/workflows/ci.yml)
+
 ![React](https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB)
 ![Node.js](https://img.shields.io/badge/Node.js-339933?logo=nodedotjs&logoColor=white)
 ![Express](https://img.shields.io/badge/Express_5-000000?logo=express&logoColor=white)
@@ -95,7 +97,7 @@ Vercel forwards every `/api/*` request to the API, so the browser only talks to 
 - **Reliable AI calls**: structured JSON output with a schema, retries with backoff when the model is busy (429/500/503), a fallback model, a 90-second timeout, and detection of truncated answers.
 - **Demo accounts** expire by themselves thanks to a MongoDB **TTL index**: no cron job is needed.
 - **Fast UI**: optimistic updates for drag and drop and for the checklist, so the screen changes at once and rolls back if the server refuses.
-- **XSS**: links must start with `http://` or `https://`, so a `javascript:` link can't be saved.
+- **XSS**: links must start with `http://` or `https://`, so a `javascript:` link can't be saved. (A test caught this one: the first version accepted it.)
 
 ## API overview
 
@@ -119,7 +121,7 @@ Full interactive documentation: [`/api/docs`](https://applyboard-api.onrender.co
 
 ## Run it locally
 
-You need **Node.js 20+** and a MongoDB database (local, or a free MongoDB Atlas cluster).
+You need **Node.js 22+** and a MongoDB database (local, or a free MongoDB Atlas cluster).
 
 ```bash
 git clone https://github.com/zaineb-belkhiria/applyboard.git
@@ -151,12 +153,31 @@ npm run dev               # http://localhost:5173
 
 Never commit `.env`: it is listed in `.gitignore`.
 
+## Tests
+
+```bash
+cd backend && npm test     # 24 API tests: Vitest + Supertest on a real MongoDB
+cd frontend && npm test    # unit tests for dates and the .ics export
+```
+
+The API tests use a separate database called `applyboard_test`, which they empty before and after. Your real data is never touched.
+The AI tests replace Gemini with a fake answer, so they are free and always give the same result.
+
+What they check: sign-up, login and the httpOnly cookie; that nobody can read or change someone else's applications; validation;
+search, filters and pages; drag and drop order; the timeline history; the dashboard numbers; SSRF protection on link import;
+cleaning of AI answers; and the document suggestions.
+
+**GitHub Actions** runs all of it, plus lint and the production build, on every push ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+The backend job starts its own MongoDB container.
+
 ## Project structure
 
 ```
 applyboard/
+├── .github/workflows/ci.yml  tests + lint + build on every push
 ├── backend/
 │   ├── server.js
+│   ├── tests/                API tests (Vitest + Supertest)
 │   └── src/
 │       ├── app.js            Express app: security, routes, errors
 │       ├── config/           database connection
@@ -174,13 +195,12 @@ applyboard/
         ├── components/       UI pieces (board, dashboard, profile, timeline, checklist…)
         ├── context/          auth and theme
         ├── hooks/            TanStack Query hooks
-        ├── lib/              dates, constants, .ics export, shared styles
+        ├── lib/              dates, constants, .ics export, shared styles (+ unit tests)
         └── pages/            one file per screen
 ```
 
 ## What's next
 
-- Automated tests (Vitest + Supertest) and a GitHub Actions pipeline
 - E-mail reminders for deadlines and follow-ups
 - Share a read-only board with a mentor
 

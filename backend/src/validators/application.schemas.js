@@ -15,7 +15,13 @@ export const createApplicationSchema = z.object(
     position: z.string({ error: "Position is required." }).trim().min(1, "Position is required.").max(120),
     location: optionalText(100).optional(),
     type: z.enum(TYPES, { error: "Invalid type." }).optional(),
-    url: z.union([z.literal(""), z.string().trim().url("Invalid link (start with https://).")]).optional(),
+    // Only http(s) links: a "javascript:…" link would run code when someone clicks it (XSS)
+    url: z
+      .union([
+        z.literal(""),
+        z.string().trim().url("Invalid link (start with https://).").regex(/^https?:\/\//i, "The link must start with http:// or https://."),
+      ])
+      .optional(),
     source: optionalText(60).optional(),
     status: z.enum(STATUSES, { error: "Invalid status." }).optional(),
     appliedAt: optionalDate.optional(),
