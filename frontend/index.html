@@ -4,7 +4,23 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>frontend</title>
+    <title>ApplyBoard · Job application tracker with AI</title>
+    <meta name="description" content="Track every job and internship application on one board. Import job ads from a link, get an AI match score, write cover letters and never miss a deadline." />
+    <meta name="theme-color" content="#059669" />
+
+    <!-- Preview card when the link is shared (LinkedIn, WhatsApp, Slack…) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="ApplyBoard · Job application tracker with AI" />
+    <meta property="og:description" content="Kanban board, AI match analysis, cover letters, calendar and a one-click demo." />
+
+    <!-- Apply the saved theme BEFORE the page is drawn (no white flash in dark mode) -->
+    <script>
+      try {
+        const saved = localStorage.getItem("theme");
+        const dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        if (dark) document.documentElement.classList.add("dark");
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
