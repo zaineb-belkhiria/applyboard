@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
-import { FlaskConical, LayoutDashboard, ListChecks, LogOut, SquareKanban, UserRound } from "lucide-react";
+import { CalendarDays, FlaskConical, LayoutDashboard, ListChecks, LogOut, SquareKanban, UserRound } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import Logo from "./Logo";
 import ThemeToggle from "./ThemeToggle";
@@ -8,6 +8,7 @@ const links = [
   { to: "/board", label: "Board", icon: SquareKanban },
   { to: "/applications", label: "Applications", icon: ListChecks },
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/calendar", label: "Calendar", icon: CalendarDays },
   { to: "/profile", label: "Profile & CV", icon: UserRound },
 ];
 

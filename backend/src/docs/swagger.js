@@ -4,7 +4,7 @@ const swaggerSpec = {
   info: {
     title: "ApplyBoard API",
     version: "0.1.0",
-    description: "Job and internship application tracker for students applying in Germany",
+    description: "Job and internship application tracker with AI assistance, for job seekers anywhere",
   },
   servers: [{ url: "/" }], // "/" = the same server, locally AND online
 
@@ -86,7 +86,7 @@ const swaggerSpec = {
               example: {
                 company: "Siemens",
                 position: "Software Engineering Intern",
-                location: "Munich, Germany",
+                location: "Amsterdam, Netherlands",
                 type: "internship",
                 status: "applied",
                 url: "https://jobs.siemens.com/example",

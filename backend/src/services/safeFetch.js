@@ -83,7 +83,8 @@ export async function fetchPublicPage(rawUrl, { json = false } = {}) {
       continue;
     }
     // 404 Not Found / 410 Gone → the job ad was removed
-    if (res.status === 404 || res.status === 410) throw new ImportError("This job ad no longer exists. It was probably filled or taken down.", 404);    if (!res.ok) throw new ImportError(`The website answered with an error (${res.status}). Some sites block robots.`, 502);
+    if (res.status === 404 || res.status === 410) throw new ImportError("This job ad no longer exists. It was probably filled or taken down.", 404);
+    if (!res.ok) throw new ImportError(`The website answered with an error (${res.status}). Some sites block robots.`, 502);
     const type = res.headers.get("content-type") || "";
     if (!type.includes(json ? "json" : "html")) throw new ImportError("This link is not a web page.");
 

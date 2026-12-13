@@ -22,6 +22,11 @@ export async function request(path, { method = "GET", body } = {}) {
     throw new ApiError("Cannot reach the server. Is the backend running?", 0);
   }
 
+  // 502 / 503 / 504 come from the proxy: the backend isn't answering (or is waking up on Render)
+  if ([502, 503, 504].includes(res.status)) {
+    throw new ApiError("The server is not responding. If it was asleep, wait a minute and try again.", res.status);
+  }
+
   const data = await res.json().catch(() => ({})); // empty body → {}
 
   if (!res.ok) {

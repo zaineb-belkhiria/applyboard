@@ -31,7 +31,7 @@ export function demoApplications() {
     {
       company: "Spotify", position: "Backend Engineer Intern", location: "Stockholm, Sweden", type: "internship",
       status: "interview", url: "https://www.lifeatspotify.com/jobs", source: "Company site",
-      appliedAt: daysFromNow(-24), followUpAt: daysFromNow(2), salary: "28,000 SEK / month",
+      appliedAt: daysFromNow(-24), followUpAt: daysFromNow(2), interviewAt: daysFromNow(3), salary: "28,000 SEK / month",
       contact: { name: "Emma Lind", email: "" },
       notes: ad("Spotify", "Backend Engineer Intern", "Stockholm", "Java or Node.js, REST APIs, SQL, Git", "Kubernetes, GCP", "English"),
       analysis: {
@@ -91,7 +91,7 @@ export function demoApplications() {
     },
     {
       company: "N26", position: "Working Student Backend", location: "Berlin, Germany", type: "working-student",
-      status: "interview", source: "Greenhouse", appliedAt: daysFromNow(-12), followUpAt: daysFromNow(1),
+      status: "interview", source: "Greenhouse", appliedAt: daysFromNow(-12), followUpAt: daysFromNow(1), interviewAt: daysFromNow(8),
       notes: ad("N26", "Working Student Backend", "Berlin", "Node.js or Kotlin, SQL, REST", "AWS, event-driven systems", "English"),
       analysis: {
         score: 81, summary: "Very close match: Node.js, SQL and REST are all shown in real projects; cloud is the only gap.",
@@ -167,3 +167,17 @@ export const DEMO_PROFILE = {
     reviewedAt: new Date(),
   },
 };
+
+// A believable timeline for each demo card: wishlist → applied → interview → offer / rejected
+export function demoHistory(a) {
+  const start = a.appliedAt ? new Date(a.appliedAt.getTime() - 5 * DAY) : daysFromNow(-7);
+  const history = [{ from: null, to: "wishlist", at: start }];
+  if (a.status === "wishlist") return history;
+  history.push({ from: "wishlist", to: "applied", at: a.appliedAt });
+  if (a.status === "applied") return history;
+  const later = (n) => new Date(a.appliedAt.getTime() + n * DAY);
+  if (a.status === "rejected") return [...history, { from: "applied", to: "rejected", at: later(9) }];
+  history.push({ from: "applied", to: "interview", at: later(7) });
+  if (a.status === "offer") history.push({ from: "interview", to: "offer", at: later(30) });
+  return history;
+}

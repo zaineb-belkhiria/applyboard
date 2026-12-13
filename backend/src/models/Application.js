@@ -21,6 +21,7 @@ const applicationSchema = new mongoose.Schema(
     appliedAt: { type: Date, default: null },
     deadline: { type: Date, default: null },
     followUpAt: { type: Date, default: null },
+    interviewAt: { type: Date, default: null }, // date of the next interview (calendar, alerts)
 
     // Extra
     salary: { type: String, trim: true, maxlength: 60, default: "" },
@@ -47,6 +48,9 @@ const applicationSchema = new mongoose.Schema(
       type: { text: String, language: String, createdAt: Date },
       default: null,
     },
+
+    // Every status change, for the timeline: [{ from: "applied", to: "interview", at: Date }]
+    history: [{ _id: false, from: String, to: String, at: Date }],
 
     // Only for demo data: deleted automatically with the demo account
     expiresAt: { type: Date, default: null },

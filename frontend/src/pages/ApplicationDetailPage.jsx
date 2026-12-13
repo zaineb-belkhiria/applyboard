@@ -2,13 +2,14 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft, Banknote, CalendarCheck, CalendarClock, ExternalLink, Mail, MapPin,
-  Pencil, Radar, Trash2, User, BellRing, Briefcase,
+  Pencil, Radar, Trash2, User, BellRing, Briefcase, MessagesSquare,
 } from "lucide-react";
 import { useApplication, useDeleteApplication, useUpdateApplication } from "../hooks/useApplications";
 import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import ApplicationForm from "../components/ApplicationForm";
 import AiPanel from "../components/AiPanel";
+import Timeline from "../components/Timeline";
 import StatusBadge from "../components/StatusBadge";
 import { STATUSES, typeLabel } from "../lib/constants";
 import { daysUntil, formatDate, relativeDays } from "../lib/dates";
@@ -137,13 +138,15 @@ export default function ApplicationDetailPage() {
       </div>
 
       {/* Details + notes */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className={`${ui.card} grid gap-5 p-6 sm:grid-cols-2 lg:col-span-2`}>
+      <div className="grid items-start gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+        <div className={`${ui.card} grid gap-5 p-6 sm:grid-cols-2`}>
           <Info icon={Briefcase} label="Type">{typeLabel(app.type)}</Info>
           <Info icon={MapPin} label="Location">{app.location}</Info>
           <Info icon={CalendarCheck} label="Applied on">{app.appliedAt && formatDate(app.appliedAt)}</Info>
           <Info icon={CalendarClock} label="Deadline"><DateValue iso={app.deadline} /></Info>
           <Info icon={BellRing} label="Follow up on"><DateValue iso={app.followUpAt} /></Info>
+          <Info icon={MessagesSquare} label="Interview"><DateValue iso={app.interviewAt} /></Info>
           <Info icon={Radar} label="Source">{app.source}</Info>
           <Info icon={Banknote} label="Salary">{app.salary}</Info>
           <Info icon={User} label="Contact">{app.contact?.name}</Info>
@@ -152,6 +155,10 @@ export default function ApplicationDetailPage() {
               <a href={`mailto:${app.contact.email}`} className="text-brand hover:underline">{app.contact.email}</a>
             )}
           </Info>
+        </div>
+
+        {/* What happened, and what's next */}
+        <Timeline app={app} />
         </div>
 
         <div className={`${ui.card} p-6`}>

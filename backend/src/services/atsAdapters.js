@@ -28,6 +28,7 @@ const greenhouse = {
       location: job.location?.name,
       type: guessType(job.title) ?? "job", // no Praktikum/Werkstudent/Thesis word → a regular job
       url: job.absolute_url || pageUrl,
+      deadline: job.application_deadline ? String(job.application_deadline).slice(0, 10) : "", // "2027-01-31T…" → "2027-01-31"
       notes: cut(htmlToText(decodeEntities(job.content || "")), 4000), // content is HTML, itself HTML-escaped
     };
   },
@@ -48,7 +49,8 @@ const lever = {
       company: titleCase(company),
       position: job.text,
       location: job.categories?.location,
-      type: guessType(`${job.text} ${job.categories?.commitment || ""}`) ?? "job",      url: job.hostedUrl || pageUrl,
+      type: guessType(`${job.text} ${job.categories?.commitment || ""}`) ?? "job",
+      url: job.hostedUrl || pageUrl,
       // interval: "per-hour-wage" → "hour", "per-month-salary" → "month"
       salary: salary?.min ? `${salary.min}–${salary.max} ${salary.currency} / ${String(salary.interval || "").replace(/^per-|-(wage|salary)$/g, "")}` : "",
       notes: cut([job.descriptionPlain, job.additionalPlain].filter(Boolean).join("\n\n").trim(), 4000),

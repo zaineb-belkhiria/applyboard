@@ -21,6 +21,7 @@ export const createApplicationSchema = z.object(
     appliedAt: optionalDate.optional(),
     deadline: optionalDate.optional(),
     followUpAt: optionalDate.optional(),
+    interviewAt: optionalDate.optional(),
     salary: optionalText(60).optional(),
     contact: z
       .object({

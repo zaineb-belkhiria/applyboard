@@ -1,7 +1,7 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useNavigate } from "react-router-dom";
-import { AlarmClock, BellRing, CalendarClock, MapPin, Sparkles } from "lucide-react";
+import { AlarmClock, BellRing, CalendarClock, MapPin, MessagesSquare, Sparkles } from "lucide-react";
 import { typeLabel } from "../../lib/constants";
 import { daysUntil, relativeDays } from "../../lib/dates";
 
@@ -9,6 +9,9 @@ import { daysUntil, relativeDays } from "../../lib/dates";
 function alertFor(a) {
   const deadline = daysUntil(a.deadline);
   const followUp = daysUntil(a.followUpAt);
+  const interview = daysUntil(a.interviewAt);
+  if (a.status === "interview" && interview !== null && interview >= 0 && interview <= 7)
+    return { icon: MessagesSquare, text: interview === 0 ? "Interview today" : `Interview ${relativeDays(a.interviewAt)}`, tone: "info" };
   if (a.status === "wishlist" && deadline !== null && deadline < 0)
     return { icon: AlarmClock, text: "Deadline passed", tone: "danger" };
   if (["wishlist", "applied"].includes(a.status) && deadline !== null && deadline <= 3)
@@ -21,6 +24,7 @@ function alertFor(a) {
 const TONES = {
   danger: "bg-rose-500/10 text-rose-700 ring-rose-500/20 dark:text-rose-300",
   warning: "bg-amber-500/10 text-amber-800 ring-amber-500/25 dark:text-amber-300",
+  info: "bg-sky-500/10 text-sky-700 ring-sky-500/25 dark:text-sky-300",
 };
 
 // The match score from the AI analysis, if there is one

@@ -78,6 +78,7 @@ export const createApplication = async (req, res, next) => {
 
     // New card goes to the end of its column
     data.order = await Application.countDocuments(mine(req, { status }));
+    data.history = [{ from: null, to: status, at: new Date() }]; // first line of the timeline
 
     const application = await Application.create(data);
     res.status(201).json({ application });
@@ -92,15 +93,20 @@ export const updateApplication = async (req, res, next) => {
     const changes = { ...req.body };
     delete changes.owner; // can never change owner
 
-    // Moving to "applied" for the first time → remember the date
-    if (changes.status === "applied" && changes.appliedAt === undefined) {
-      const current = await Application.findOne(mine(req, { _id: req.params.id })).select("appliedAt");
-      if (current && !current.appliedAt) changes.appliedAt = new Date();
+    // The status changes? → remember it in the history (and the date of the first "applied")
+    let push;
+    if (changes.status) {
+      const current = await Application.findOne(mine(req, { _id: req.params.id })).select("status appliedAt");
+      if (current && current.status !== changes.status) {
+        push = { history: { from: current.status, to: changes.status, at: new Date() } };
+        // (the form sends appliedAt: null when the field is empty → treat it as "not given")
+        if (changes.status === "applied" && !changes.appliedAt && !current.appliedAt) changes.appliedAt = new Date();
+      }
     }
 
     const application = await Application.findOneAndUpdate(
       mine(req, { _id: req.params.id }),
-      changes,
+      push ? { $set: changes, $push: push } : changes,
       { returnDocument: "after", runValidators: true }
     );
     if (!application) return res.status(404).json({ message: "Application not found." });
@@ -126,7 +132,7 @@ export const getBoard = async (req, res, next) => {
     // Only what a card shows (not the long notes / cover letter): a lighter, faster board
     const applications = await Application.find(mine(req))
       .sort({ order: 1, createdAt: 1 })
-      .select("company position location type status order deadline followUpAt appliedAt analysis.score updatedAt")
+      .select("company position location type status order deadline followUpAt interviewAt appliedAt analysis.score updatedAt")
       .lean();
     const board = Object.fromEntries(STATUSES.map((s) => [s, []])); // { wishlist: [], applied: [], … }
     for (const a of applications) board[a.status].push(a);
@@ -161,7 +167,9 @@ export const moveApplication = async (req, res, next) => {
     // The moved card also gets its new status (and appliedAt the first time it reaches "applied")
     const cardSet = { status, order: ids.indexOf(card._id) };
     if (status === "applied" && !card.appliedAt) cardSet.appliedAt = new Date();
-    ops.push({ updateOne: { filter: { _id: card._id, owner: card.owner }, update: { $set: cardSet } } });
+    const cardUpdate = { $set: cardSet };
+    if (from !== status) cardUpdate.$push = { history: { from, to: status, at: new Date() } }; // for the timeline
+    ops.push({ updateOne: { filter: { _id: card._id, owner: card.owner }, update: cardUpdate } });
 
     // If it left another column, close the gap there too
     if (from !== status) {
@@ -199,7 +207,11 @@ function nextActions(apps, today) {
       actions.push({ ...base, kind: "followup", title: `Follow up with ${a.company}`, hint: "A short, polite e-mail is enough", due: days(a.followUpAt), rank: 1 });
     }
     if (a.status === "interview") {
-      actions.push({ ...base, kind: "interview", title: `Prepare your ${a.company} interview`, hint: "Re-read the job ad and your match analysis", due: null, rank: 2 });
+      const d = a.interviewAt ? days(a.interviewAt) : null;
+      if (d === null || d >= 0) {
+        // A date in the next 3 days is as urgent as a deadline
+        actions.push({ ...base, kind: "interview", title: `Prepare your ${a.company} interview`, hint: "Re-read the job ad and your match analysis", due: d, rank: d !== null && d <= 3 ? 0 : 2 });
+      }
     }
     if (a.status === "applied" && !a.followUpAt && a.appliedAt && days(a.appliedAt) <= -14) {
       actions.push({ ...base, kind: "stale", title: `No answer from ${a.company} for ${-days(a.appliedAt)} days`, hint: "Follow up, or move it to Rejected", due: null, rank: 3 });
@@ -239,7 +251,7 @@ export const getStats = async (req, res, next) => {
         .sort({ followUpAt: 1 }).limit(5).select("company position followUpAt status").lean(),
       // 6) Every application still in progress (for "Next actions")
       Application.find({ owner, status: { $ne: "rejected" } })
-        .select("company position status deadline followUpAt appliedAt").lean(),
+        .select("company position status deadline followUpAt interviewAt appliedAt").lean(),
       // 7) The user's weekly goal
       User.findById(req.user.id).select("weeklyGoal").lean(),
     ]);

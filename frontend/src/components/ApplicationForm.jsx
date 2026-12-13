@@ -16,6 +16,8 @@ const toForm = (a = {}) => ({
   source: a.source ?? "",
   deadline: toInputDate(a.deadline),
   followUpAt: toInputDate(a.followUpAt),
+  appliedAt: toInputDate(a.appliedAt),
+  interviewAt: toInputDate(a.interviewAt),
   salary: a.salary ?? "",
   contact: { name: a.contact?.name ?? "", email: a.contact?.email ?? "" },
   notes: a.notes ?? "",
@@ -54,7 +56,7 @@ export default function ApplicationForm({ initial, onSubmit, onCancel, submittin
       </Field>
 
       <Field label="Location" error={fieldErrors.location}>
-        <input className={field} value={form.location} onChange={set("location")} placeholder="Munich, Germany" />
+        <input className={field} value={form.location} onChange={set("location")} placeholder="City, Country, or Remote" />
       </Field>
       <Field label="Type" error={fieldErrors.type}>
         <select className={field} value={form.type} onChange={set("type")}>
@@ -76,6 +78,12 @@ export default function ApplicationForm({ initial, onSubmit, onCancel, submittin
       </Field>
       <Field label="Follow up on" error={fieldErrors.followUpAt}>
         <input type="date" className={field} value={form.followUpAt} onChange={set("followUpAt")} />
+      </Field>
+      <Field label="Applied on" error={fieldErrors.appliedAt}>
+        <input type="date" className={field} value={form.appliedAt} onChange={set("appliedAt")} />
+      </Field>
+      <Field label="Interview on" error={fieldErrors.interviewAt}>
+        <input type="date" className={field} value={form.interviewAt} onChange={set("interviewAt")} />
       </Field>
 
       <Field label="Source" error={fieldErrors.source}>
