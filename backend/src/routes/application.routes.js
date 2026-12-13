@@ -14,7 +14,7 @@ import { validate } from "../middleware/validate.js";
 import { validateId } from "../middleware/validateId.js";
 import { validateQuery } from "../middleware/validateQuery.js";
 import { aiLimiter } from "../middleware/aiLimiter.js";
-import { analyzeApplication, writeCoverLetter } from "../controllers/ai.controller.js";
+import { analyzeApplication, suggestDocuments, writeCoverLetter } from "../controllers/ai.controller.js";
 import { letterSchema } from "../validators/ai.schemas.js";
 import {
   createApplicationSchema,
@@ -39,6 +39,7 @@ router.patch("/:id/move", validateId, validate(moveSchema), moveApplication);
 // AI assistant
 router.post("/:id/analyze", validateId, aiLimiter, analyzeApplication);
 router.post("/:id/cover-letter", validateId, aiLimiter, validate(letterSchema), writeCoverLetter);
+router.post("/:id/checklist/suggest", validateId, aiLimiter, suggestDocuments);
 
 router.route("/:id")
   .get(validateId, getApplication)

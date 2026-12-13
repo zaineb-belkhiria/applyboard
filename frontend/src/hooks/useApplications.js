@@ -49,3 +49,21 @@ export function useDeleteApplication() {
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
   });
 }
+
+// CHECKLIST: the tick shows at once ("optimistic"), and comes back if the server says no
+export function useSaveChecklist(id) {
+  const qc = useQueryClient();
+  const key = [...KEY, id];
+  return useMutation({
+    mutationFn: (checklist) => applicationsApi.update(id, { checklist }).then((d) => d.application),
+    onMutate: async (checklist) => {
+      await qc.cancelQueries({ queryKey: key });
+      const before = qc.getQueryData(key);
+      qc.setQueryData(key, (old) => old && { ...old, checklist });
+      return { before };
+    },
+    onError: (_err, _vars, ctx) => qc.setQueryData(key, ctx.before), // undo
+    onSuccess: (application) => qc.setQueryData(key, application),
+    onSettled: () => qc.invalidateQueries({ queryKey: [...KEY, "board"] }), // the board shows "2/4"
+  });
+}

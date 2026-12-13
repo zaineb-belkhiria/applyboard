@@ -10,6 +10,7 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import ApplicationForm from "../components/ApplicationForm";
 import AiPanel from "../components/AiPanel";
 import Timeline from "../components/Timeline";
+import Checklist from "../components/Checklist";
 import StatusBadge from "../components/StatusBadge";
 import { STATUSES, typeLabel } from "../lib/constants";
 import { daysUntil, formatDate, relativeDays } from "../lib/dates";
@@ -161,6 +162,10 @@ export default function ApplicationDetailPage() {
         <Timeline app={app} />
         </div>
 
+        <div className="space-y-6">
+        {/* Documents to send */}
+        <Checklist app={app} />
+
         <div className={`${ui.card} p-6`}>
           <h2 className="text-sm font-semibold">Notes</h2>
           {app.notes ? (
@@ -171,6 +176,7 @@ export default function ApplicationDetailPage() {
           <p className="mt-6 border-t border-line pt-4 text-xs text-muted/70">
             Added {formatDate(app.createdAt)} · Updated {formatDate(app.updatedAt)}
           </p>
+        </div>
         </div>
       </div>
             {/* AI assistant: match analysis + cover letter */}

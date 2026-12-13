@@ -1,7 +1,7 @@
 import Application from "../models/Application.js";
 import User from "../models/User.js";
 import { AiError, generateJson, generateText } from "../services/gemini.js";
-import { ANALYZE, EXTRACT, LETTER, REVIEW, SKILLS, TRANSLATE } from "../services/aiPrompts.js";
+import { ANALYZE, DOCS, EXTRACT, LETTER, REVIEW, SKILLS, TRANSLATE } from "../services/aiPrompts.js";
 import { TYPES } from "../constants/applications.js";
 import { PROFILE_FIELDS, SKILL_CATEGORIES } from "../constants/profile.js";
 
@@ -59,6 +59,34 @@ async function loadForAi(req, res) {
   }
   return { app, user };
 }
+
+// POST /api/applications/:id/checklist/suggest → { application }
+// Reads the job ad (Notes) and ADDS the documents it asks for. Your ticks and your own items stay.
+export const suggestDocuments = async (req, res, next) => {
+  try {
+    const app = await Application.findOne({ _id: req.params.id, owner: req.user.id });
+    if (!app) return res.status(404).json({ message: "Application not found." });
+    if (!app.notes || app.notes.trim().length < 80) {
+      return res.status(400).json({ message: "Paste the job ad text in the Notes of this application first (Edit → Notes)." });
+    }
+
+    const ai = await generateJson({ system: DOCS.system, schema: DOCS.schema, prompt: DOCS.prompt(app.notes) });
+
+    // "Cover Letter" and "cover letter" are the same document → compare in lower case
+    const known = new Set(app.checklist.map((i) => i.label.toLowerCase()));
+    const added = [];
+    for (const label of list(ai.documents, 8, 80)) {
+      if (known.has(label.toLowerCase()) || app.checklist.length + added.length >= 20) continue;
+      known.add(label.toLowerCase());
+      added.push({ label, done: false });
+    }
+    app.checklist.push(...added);
+    await app.save();
+    res.json({ application: app, added: added.length });
+  } catch (err) {
+    handle(err, res, next);
+  }
+};
 
 // POST /api/applications/:id/analyze → { application }  (analysis saved on the application)
 export const analyzeApplication = async (req, res, next) => {

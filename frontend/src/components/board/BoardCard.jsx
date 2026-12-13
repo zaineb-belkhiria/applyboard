@@ -1,7 +1,7 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useNavigate } from "react-router-dom";
-import { AlarmClock, BellRing, CalendarClock, MapPin, MessagesSquare, Sparkles } from "lucide-react";
+import { AlarmClock, BellRing, CalendarClock, FileCheck2, MapPin, MessagesSquare, Sparkles } from "lucide-react";
 import { typeLabel } from "../../lib/constants";
 import { daysUntil, relativeDays } from "../../lib/dates";
 
@@ -41,6 +41,8 @@ function MatchBadge({ score }) {
 export function CardBody({ application: a, dragging = false }) {
   const alert = alertFor(a);
   const score = a.analysis?.score;
+  const docs = a.checklist ?? [];
+  const docsDone = docs.filter((d) => d.done).length;
 
   return (
     <div
@@ -67,7 +69,19 @@ export function CardBody({ application: a, dragging = false }) {
             <MapPin className="size-3 shrink-0" /> <span className="truncate">{a.location.split(",")[0]}</span>
           </span>
         )}
-        {score != null && <span className="ml-auto"><MatchBadge score={score} /></span>}
+        {(docs.length > 0 || score != null) && (
+          <span className="ml-auto flex items-center gap-1.5">
+            {docs.length > 0 && (
+              <span
+                className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium ${docsDone === docs.length ? "text-brand" : "text-muted"}`}
+                title={`${docsDone} of ${docs.length} documents ready`}
+              >
+                <FileCheck2 className="size-3" /> {docsDone}/{docs.length}
+              </span>
+            )}
+            {score != null && <MatchBadge score={score} />}
+          </span>
+        )}
       </div>
 
       {alert ? (

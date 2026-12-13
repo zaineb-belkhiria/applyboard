@@ -30,6 +30,17 @@ export const createApplicationSchema = z.object(
       })
       .optional(),
     notes: optionalText(5000).optional(),
+    // The whole list is sent each time (add / tick / remove)
+    checklist: z
+      .array(
+        z.object({
+          label: z.string({ error: "Item text is required." }).trim().min(1, "Item text is required.").max(80, "Max 80 characters."),
+          done: z.boolean().optional(),
+        }),
+        { error: "Checklist must be a list." }
+      )
+      .max(20, "Max 20 documents.")
+      .optional(),
   },
   { error: "Request body must be a JSON object." }
 );

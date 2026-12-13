@@ -11,6 +11,8 @@ export const aiApi = {
   // CV → skills grouped by category / honest review   (both saved on the profile → { profile })
   extractSkills: () => request("/ai/cv/skills", { method: "POST" }),
   reviewCv: () => request("/ai/cv/review", { method: "POST" }),
+  // Job ad → documents ADDED to the checklist → { application, added }
+  suggestDocs: (id) => request(`/applications/${id}/checklist/suggest`, { method: "POST" }),
 };
 
 export const profileApi = {

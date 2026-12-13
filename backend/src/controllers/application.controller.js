@@ -132,7 +132,7 @@ export const getBoard = async (req, res, next) => {
     // Only what a card shows (not the long notes / cover letter): a lighter, faster board
     const applications = await Application.find(mine(req))
       .sort({ order: 1, createdAt: 1 })
-      .select("company position location type status order deadline followUpAt interviewAt appliedAt analysis.score updatedAt")
+      .select("company position location type status order deadline followUpAt interviewAt appliedAt analysis.score checklist updatedAt")
       .lean();
     const board = Object.fromEntries(STATUSES.map((s) => [s, []])); // { wishlist: [], applied: [], … }
     for (const a of applications) board[a.status].push(a);

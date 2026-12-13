@@ -49,6 +49,15 @@ const applicationSchema = new mongoose.Schema(
       default: null,
     },
 
+    // Documents to prepare for this application: [{ label: "CV", done: true }]
+    checklist: [
+      {
+        _id: false,
+        label: { type: String, trim: true, maxlength: 80, required: true },
+        done: { type: Boolean, default: false },
+      },
+    ],
+
     // Every status change, for the timeline: [{ from: "applied", to: "interview", at: Date }]
     history: [{ _id: false, from: String, to: String, at: Date }],
 

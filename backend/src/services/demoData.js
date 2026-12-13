@@ -30,6 +30,7 @@ export function demoApplications() {
   return [
     {
       company: "Spotify", position: "Backend Engineer Intern", location: "Stockholm, Sweden", type: "internship",
+      checklist: [{ label: "CV", done: true }, { label: "Cover letter", done: true }, { label: "GitHub portfolio", done: true }, { label: "Prepare system design examples", done: false }],
       status: "interview", url: "https://www.lifeatspotify.com/jobs", source: "Company site",
       appliedAt: daysFromNow(-24), followUpAt: daysFromNow(2), interviewAt: daysFromNow(3), salary: "28,000 SEK / month",
       contact: { name: "Emma Lind", email: "" },
@@ -53,6 +54,7 @@ export function demoApplications() {
     },
     {
       company: "Shopify", position: "Frontend Developer (Remote)", location: "Remote", type: "job",
+      checklist: [{ label: "CV", done: true }, { label: "Portfolio link", done: true }],
       status: "applied", url: "https://www.shopify.com/careers", source: "LinkedIn",
       appliedAt: daysFromNow(-9), followUpAt: daysFromNow(5),
       notes: ad("Shopify", "Frontend Developer", "Remote", "React, TypeScript, accessibility", "GraphQL, design systems", "English"),
@@ -81,11 +83,13 @@ export function demoApplications() {
     },
     {
       company: "Stripe", position: "Software Engineer Intern", location: "Dublin, Ireland", type: "internship",
+      checklist: [{ label: "CV", done: true }, { label: "Cover letter", done: false }, { label: "Transcript of records", done: false }],
       status: "wishlist", url: "https://stripe.com/jobs", source: "Company site", deadline: daysFromNow(2),
       notes: ad("Stripe", "Software Engineer Intern", "Dublin", "one programming language in depth, data structures, APIs", "Ruby, payments", "English"),
     },
     {
       company: "Atlassian", position: "Graduate Software Engineer", location: "Sydney, Australia", type: "job",
+      checklist: [{ label: "CV", done: false }, { label: "Cover letter", done: false }],
       status: "wishlist", source: "Company site", deadline: daysFromNow(6),
       notes: ad("Atlassian", "Graduate Software Engineer", "Sydney", "Java or JavaScript, testing, teamwork", "React, AWS", "English"),
     },
@@ -122,6 +126,7 @@ export function demoApplications() {
     },
     {
       company: "Celonis", position: "Master Thesis: Process Mining with LLMs", location: "Munich, Germany", type: "thesis",
+      checklist: [{ label: "CV", done: true }, { label: "Transcript of records", done: true }, { label: "Thesis proposal (1 page)", done: false }],
       status: "wishlist", source: "University board", deadline: daysFromNow(19),
       notes: ad("Celonis", "Master Thesis: Process Mining with LLMs", "Munich", "Python, machine learning basics", "SQL, LLM APIs", "English"),
     },
