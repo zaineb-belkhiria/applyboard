@@ -9,6 +9,8 @@ const userSchema = new mongoose.Schema(
     role: { type: String, enum: ["user", "admin"], default: "user" },
     // The CV as plain text, pasted once on the Profile page (used by the AI assistant)
     cvText: { type: String, maxlength: 12000, default: "" },
+    // How many applications the user wants to send per week (Dashboard)
+    weeklyGoal: { type: Number, min: 1, max: 50, default: 5 },
 
     // Demo accounts ("Try the demo") are deleted automatically by MongoDB at this date
     isDemo: { type: Boolean, default: false },

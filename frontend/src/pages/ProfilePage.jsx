@@ -47,7 +47,7 @@ export default function ProfilePage() {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          save.mutate(cv);
+          save.mutate({ cvText: cv });
         }}
         className={`${ui.card} space-y-4 p-6`}
       >

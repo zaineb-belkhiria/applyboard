@@ -17,10 +17,15 @@ export const letterSchema = z.object(
   { error: "Request body must be a JSON object." }
 );
 
-export const profileSchema = z.object(
-  { cvText: z.string({ error: "cvText must be text." }).max(12000, "Your CV text is too long (max 12,000 characters).") },
-  { error: "Request body must be a JSON object." }
-);
+export const profileSchema = z
+  .object(
+    {
+      cvText: z.string({ error: "cvText must be text." }).max(12000, "Your CV text is too long (max 12,000 characters).").optional(),
+      weeklyGoal: z.coerce.number({ error: "The goal must be a number." }).int().min(1, "At least 1.").max(50, "At most 50.").optional(),
+    },
+    { error: "Request body must be a JSON object." }
+  )
+  .refine((data) => Object.keys(data).length > 0, { error: "Nothing to update." });
 
 export const translateSchema = z.object(
   {

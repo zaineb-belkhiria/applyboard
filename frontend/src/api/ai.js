@@ -12,5 +12,5 @@ export const aiApi = {
 
 export const profileApi = {
   get: () => request("/profile"),
-  update: (cvText) => request("/profile", { method: "PATCH", body: { cvText } }),
+  update: (changes) => request("/profile", { method: "PATCH", body: changes }), // { cvText } and/or { weeklyGoal }
 };

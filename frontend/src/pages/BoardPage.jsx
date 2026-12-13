@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { AlarmClock, BellRing, CalendarClock, MessagesSquare, Search, Trophy, X } from "lucide-react";
 import {
   DndContext,
   DragOverlay,
@@ -12,7 +13,8 @@ import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { useBoard, useMoveApplication } from "../hooks/useBoard";
 import BoardColumn from "../components/board/BoardColumn";
 import { CardBody } from "../components/board/BoardCard";
-import { STATUSES } from "../lib/constants";
+import { STATUSES, TYPES } from "../lib/constants";
+import { daysUntil } from "../lib/dates";
 import { ui } from "../lib/ui";
 
 // Which column is this id in? (an id is either a column name or a card _id)
@@ -93,16 +95,100 @@ export default function BoardPage() {
     setColumns(data);
   };
 
-  const total = columns ? Object.values(columns).flat().length : 0;
+  const all = useMemo(() => (columns ? Object.values(columns).flat() : []), [columns]);
+  const total = all.length;
+
+  // Filters (search + type). While filtering, drag & drop is off: positions would be wrong.
+  const [search, setSearch] = useState("");
+  const [type, setType] = useState("");
+  const filtering = Boolean(search.trim() || type);
+  const matches = (a) => {
+    const q = search.trim().toLowerCase();
+    const text = `${a.company} ${a.position} ${a.location ?? ""}`.toLowerCase();
+    return (!q || text.includes(q)) && (!type || a.type === type);
+  };
+
+  // "Needs attention" counters at the top
+  const inDays = (iso, min, max) => {
+    const d = daysUntil(iso);
+    return d !== null && d >= min && d <= max;
+  };
+  const attention = [
+    { icon: CalendarClock, one: "deadline this week", many: "deadlines this week",
+      count: all.filter((a) => ["wishlist", "applied"].includes(a.status) && inDays(a.deadline, 0, 7)).length },
+    { icon: AlarmClock, one: "deadline passed", many: "deadlines passed", tone: "danger",
+      count: all.filter((a) => a.status === "wishlist" && inDays(a.deadline, -9999, -1)).length },
+    { icon: BellRing, one: "follow-up due", many: "follow-ups due", tone: "warning",
+      count: all.filter((a) => ["applied", "interview"].includes(a.status) && inDays(a.followUpAt, -9999, 0)).length },
+    { icon: MessagesSquare, one: "interview", many: "interviews", count: columns?.interview?.length ?? 0 },
+    { icon: Trophy, one: "offer", many: "offers", count: columns?.offer?.length ?? 0 },
+  ].filter((x) => x.count > 0);
 
   return (
     <div>
-      <div className="mb-8">
-        <h1 className="text-3xl font-semibold tracking-tight">Board</h1>
-        <p className="mt-1 text-sm text-muted">
-          {isPending ? "Loading…" : `${total} application${total === 1 ? "" : "s"} · drag a card to move it to the next stage`}
-        </p>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight">Board</h1>
+          <p className="mt-1 text-sm text-muted">
+            {isPending
+              ? "Loading…"
+              : filtering
+                ? "Filtered view · clear the filters to drag cards"
+                : `${total} application${total === 1 ? "" : "s"} · drag a card to move it to the next stage`}
+          </p>
+        </div>
+
+        {/* Filters */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Filter cards…"
+              className="h-9 w-48 rounded-xl border border-line bg-surface pl-9 pr-3 text-sm outline-none focus:border-brand focus:ring-4 focus:ring-brand/15"
+              aria-label="Filter cards"
+            />
+          </div>
+          <div className="flex rounded-xl border border-line bg-surface p-0.5 text-xs font-medium">
+            {[{ value: "", label: "All" }, ...TYPES].map((t) => (
+              <button
+                key={t.value}
+                onClick={() => setType(t.value)}
+                className={`rounded-lg px-2.5 py-1.5 transition ${type === t.value ? "bg-brand-soft text-brand" : "text-muted hover:text-fg"}`}
+              >
+                {t.value === "working-student" ? "Part-time" : t.label}
+              </button>
+            ))}
+          </div>
+          {filtering && (
+            <button onClick={() => { setSearch(""); setType(""); }} className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-muted hover:text-fg">
+              <X className="size-3.5" /> Clear
+            </button>
+          )}
+        </div>
       </div>
+
+      {/* What needs attention right now */}
+      {attention.length > 0 && (
+        <div className="mb-5 flex flex-wrap gap-2">
+          {attention.map(({ icon: Icon, one, many, count, tone }) => (
+            <span
+              key={one}
+              className={
+                "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ring-1 " +
+                (tone === "danger"
+                  ? "bg-rose-500/10 text-rose-700 ring-rose-500/20 dark:text-rose-300"
+                  : tone === "warning"
+                    ? "bg-amber-500/10 text-amber-800 ring-amber-500/25 dark:text-amber-300"
+                    : "bg-surface text-fg ring-line")
+              }
+            >
+              <Icon className="size-3.5" /> <b className="tabular-nums">{count}</b> {count === 1 ? one : many}
+            </span>
+          ))}
+        </div>
+      )}
 
       {isError && <p className={ui.alert}>{error.message}</p>}
       {move.isError && <p className={`${ui.alert} mb-4`}>Couldn't move the card: {move.error.message}</p>}
@@ -127,7 +213,13 @@ export default function BoardPage() {
           {/* 5 columns side by side; scroll sideways on small screens */}
           <div className="-mx-2 flex gap-3 overflow-x-auto px-2 pb-4">
             {STATUSES.map((s) => (
-              <BoardColumn key={s.value} status={s} applications={columns[s.value] ?? []} />
+              <BoardColumn
+                key={s.value}
+                status={s}
+                applications={(columns[s.value] ?? []).filter(matches)}
+                total={(columns[s.value] ?? []).length}
+                filtering={filtering}
+              />
             ))}
           </div>
 

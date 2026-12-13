@@ -8,8 +8,11 @@ export function useProfile() {
 export function useUpdateProfile() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: profileApi.update,
-    onSuccess: (data) => qc.setQueryData(["profile"], data),
+    mutationFn: profileApi.update, // { cvText } and/or { weeklyGoal }
+    onSuccess: (data) => {
+      qc.setQueryData(["profile"], data);
+      qc.invalidateQueries({ queryKey: ["applications", "stats"] }); // the weekly goal is in the stats
+    },
   });
 }
 

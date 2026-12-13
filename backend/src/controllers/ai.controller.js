@@ -1,7 +1,8 @@
 import Application from "../models/Application.js";
 import User from "../models/User.js";
 import { AiError, generateJson, generateText } from "../services/gemini.js";
-import { ANALYZE, EXTRACT, LETTER, TRANSLATE } from "../services/aiPrompts.js";import { TYPES } from "../constants/applications.js";
+import { ANALYZE, EXTRACT, LETTER, TRANSLATE } from "../services/aiPrompts.js";
+import { TYPES } from "../constants/applications.js";
 
 // The AI's answer is checked like any user input: right type, right length, no surprises
 const str = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -116,6 +117,7 @@ export const writeCoverLetter = async (req, res, next) => {
     handle(err, res, next);
   }
 };
+
 // POST /api/ai/translate  { text, to: "en" | "fr" | "de" } → { text }   (nothing is saved)
 export const translateText = async (req, res, next) => {
   try {
@@ -127,21 +129,22 @@ export const translateText = async (req, res, next) => {
   }
 };
 
-// GET /api/profile → { cvText }
+// GET /api/profile → { cvText, weeklyGoal }
 export const getProfile = async (req, res, next) => {
   try {
-    const user = await User.findById(req.user.id).select("cvText");
-    res.json({ cvText: user?.cvText ?? "" });
+    const user = await User.findById(req.user.id).select("cvText weeklyGoal");
+    res.json({ cvText: user?.cvText ?? "", weeklyGoal: user?.weeklyGoal ?? 5 });
   } catch (err) {
     next(err);
   }
 };
 
-// PATCH /api/profile  { cvText } → { cvText }
+// PATCH /api/profile  { cvText?, weeklyGoal? } → { cvText, weeklyGoal }  (only the fields sent change)
 export const updateProfile = async (req, res, next) => {
   try {
-    await User.updateOne({ _id: req.user.id }, { cvText: req.body.cvText }, { runValidators: true });
-    res.json({ cvText: req.body.cvText });
+    await User.updateOne({ _id: req.user.id }, req.body, { runValidators: true });
+    const user = await User.findById(req.user.id).select("cvText weeklyGoal");
+    res.json({ cvText: user.cvText, weeklyGoal: user.weeklyGoal });
   } catch (err) {
     next(err);
   }

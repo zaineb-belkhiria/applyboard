@@ -1,10 +1,12 @@
 import { Link } from "react-router-dom";
-import { BellRing, Briefcase, CalendarClock, MessageSquareReply, Send, Trophy } from "lucide-react";
+import { BellRing, Briefcase, CalendarClock, ListTodo, MessageSquareReply, Send, Target, Trophy } from "lucide-react";
 import { useStats } from "../hooks/useStats";
 import StatTile from "../components/dashboard/StatTile";
 import PipelineChart from "../components/dashboard/PipelineChart";
 import WeeklyChart from "../components/dashboard/WeeklyChart";
 import UpcomingList from "../components/dashboard/UpcomingList";
+import WeeklyGoal from "../components/dashboard/WeeklyGoal";
+import NextActions from "../components/dashboard/NextActions";
 import { ui } from "../lib/ui";
 
 // A white box with a title, used for every section of the dashboard
@@ -63,7 +65,17 @@ export default function DashboardPage() {
             <StatTile icon={Trophy} label="Interview rate" value={`${s.interviewRate}%`} hint={`${s.byStatus.offer} offer${s.byStatus.offer === 1 ? "" : "s"} so far`} />
           </div>
 
-          {/* 2) Charts */}
+          {/* 2) This week: goal + what to do next */}
+          <div className="grid gap-4 lg:grid-cols-5">
+            <Panel title="Weekly goal" subtitle="Small steady steps beat a big rush" icon={Target} className="lg:col-span-2">
+              <WeeklyGoal goal={s.weeklyGoal} thisWeek={s.thisWeek} streak={s.streak} perWeek={s.perWeek} />
+            </Panel>
+            <Panel title="Next actions" subtitle="The most urgent first" icon={ListTodo} className="lg:col-span-3">
+              <NextActions actions={s.actions} />
+            </Panel>
+          </div>
+
+          {/* 3) Charts */}
           <div className="grid gap-4 lg:grid-cols-5">
             <Panel title="Pipeline" subtitle="Applications in each stage" className="lg:col-span-3">
               <PipelineChart byStatus={s.byStatus} total={s.total} />
@@ -73,7 +85,7 @@ export default function DashboardPage() {
             </Panel>
           </div>
 
-          {/* 3) What needs attention */}
+          {/* 4) Dates */}
           <div className="grid gap-4 lg:grid-cols-2">
             <Panel title="Upcoming deadlines" subtitle="Next 14 days, wishlist and applied" icon={CalendarClock}>
               <UpcomingList items={s.deadlines} dateField="deadline" empty="No deadline in the next 2 weeks 🎉" />
