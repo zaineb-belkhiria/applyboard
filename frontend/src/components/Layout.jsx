@@ -1,6 +1,5 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { LayoutDashboard, ListChecks, LogOut, SquareKanban } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { LayoutDashboard, ListChecks, LogOut, SquareKanban, UserRound } from "lucide-react";import { useAuth } from "../context/AuthContext";
 import Logo from "./Logo";
 import ThemeToggle from "./ThemeToggle";
 
@@ -8,6 +7,7 @@ const links = [
   { to: "/board", label: "Board", icon: SquareKanban },
   { to: "/applications", label: "Applications", icon: ListChecks },
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { to: "/profile", label: "Profile & CV", icon: UserRound },
 ];
 
 const linkClass = ({ isActive }) =>

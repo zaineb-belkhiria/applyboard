@@ -8,6 +8,7 @@ import { useApplication, useDeleteApplication, useUpdateApplication } from "../h
 import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import ApplicationForm from "../components/ApplicationForm";
+import AiPanel from "../components/AiPanel";
 import StatusBadge from "../components/StatusBadge";
 import { STATUSES, typeLabel } from "../lib/constants";
 import { daysUntil, formatDate, relativeDays } from "../lib/dates";
@@ -165,6 +166,8 @@ export default function ApplicationDetailPage() {
           </p>
         </div>
       </div>
+            {/* AI assistant: match analysis + cover letter */}
+      <AiPanel app={app} />
 
       {/* Edit window: the SAME form as "New", filled with this application */}
       <Modal open={editing} title="Edit application" onClose={() => { setEditing(false); update.reset(); }}>

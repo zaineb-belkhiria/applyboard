@@ -28,7 +28,25 @@ const applicationSchema = new mongoose.Schema(
       name: { type: String, trim: true, maxlength: 80, default: "" },
       email: { type: String, trim: true, lowercase: true, maxlength: 120, default: "" },
     },
-    notes: { type: String, maxlength: 5000, default: "" },
+        notes: { type: String, maxlength: 5000, default: "" },
+
+    // Filled by the AI assistant (never sent by the form: zod removes unknown fields)
+    analysis: {
+      type: {
+        score: Number, // 0–100
+        summary: String,
+        skills: [{ _id: false, name: String, required: Boolean, have: Boolean }],
+        languages: [{ _id: false, language: String, level: String }],
+        strengths: [String],
+        gaps: [String],
+        analyzedAt: Date,
+      },
+      default: null,
+    },
+    coverLetter: {
+      type: { text: String, language: { type: String, enum: ["de", "en"] }, createdAt: Date },
+      default: null,
+    },
   },
   { timestamps: true }
 );

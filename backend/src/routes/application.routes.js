@@ -13,6 +13,9 @@ import { protect } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
 import { validateId } from "../middleware/validateId.js";
 import { validateQuery } from "../middleware/validateQuery.js";
+import { aiLimiter } from "../middleware/aiLimiter.js";
+import { analyzeApplication, writeCoverLetter } from "../controllers/ai.controller.js";
+import { letterSchema } from "../validators/ai.schemas.js";
 import {
   createApplicationSchema,
   updateApplicationSchema,
@@ -28,10 +31,14 @@ router.route("/")
   .get(validateQuery(listQuerySchema), getApplications)
   .post(validate(createApplicationSchema), createApplication);
 
-// ⚠️ "/board" and "/stats" must come BEFORE "/:id", otherwise Express thinks they are ids
+// ⚠️ "/board" and "/stats" must come BEFORE "/:id", otherwise Express thinks "board" is an id
 router.get("/board", getBoard);
 router.get("/stats", getStats);
 router.patch("/:id/move", validateId, validate(moveSchema), moveApplication);
+
+// AI assistant
+router.post("/:id/analyze", validateId, aiLimiter, analyzeApplication);
+router.post("/:id/cover-letter", validateId, aiLimiter, validate(letterSchema), writeCoverLetter);
 
 router.route("/:id")
   .get(validateId, getApplication)

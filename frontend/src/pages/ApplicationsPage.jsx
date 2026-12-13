@@ -65,7 +65,7 @@ export default function ApplicationsPage() {
   // New application (empty, or pre-filled by an import)
   const [showNew, setShowNew] = useState(false);
   const [showImport, setShowImport] = useState(false);
-  const [imported, setImported] = useState(null); // { draft, found } from /api/import
+  const [imported, setImported] = useState(null); // { draft, found } from /api/import or /api/ai/extract
   const create = useCreateApplication();
   const closeNew = () => {
     setShowNew(false);
@@ -94,7 +94,7 @@ export default function ApplicationsPage() {
         <div className="flex gap-2">
           <button onClick={() => setShowImport(true)} className={`${ui.btnGhost} border border-line bg-surface`}>
             <Sparkles className="size-4 text-brand" />
-            Import from link
+            Import job
           </button>
           <button onClick={() => setShowNew(true)} className={ui.btnPrimary}>
             <Plus className="size-4" strokeWidth={2.5} />
@@ -121,14 +121,17 @@ export default function ApplicationsPage() {
         title={imported ? "Check the imported job" : "New application"}
         description={
           imported
-            ? `Filled from ${imported.provider ? `${imported.provider}'s official API` : imported.draft.source}${imported.found === "meta" ? " (only the basics were found)" : ""}. Check it, then save.`            : "Add a role you want to apply for, or already did."
+            ? imported.found === "ai"
+              ? "Filled by AI from your text. AI can make mistakes: check every field, then save."
+              : `Filled from ${imported.provider ? `${imported.provider}'s official API` : imported.draft.source}${imported.found === "meta" ? " (only the basics were found)" : ""}. Check it, then save.`
+            : "Add a role you want to apply for, or already did."
         }
         onClose={closeNew}
       >
         {create.isError && !create.error.errors?.length && <p className={`${ui.alert} mb-4`}>{create.error.message}</p>}
         {/* key: a new draft gives a NEW form (useState only reads `initial` the first time) */}
         <ApplicationForm
-          key={imported ? imported.draft.url : "empty"}
+          key={imported ? imported.draft.url || imported.draft.position : "empty"}
           initial={imported?.draft}
           onSubmit={handleCreate}
           onCancel={closeNew}
