@@ -1,8 +1,9 @@
 import Application from "../models/Application.js";
 import User from "../models/User.js";
 import { AiError, generateJson, generateText } from "../services/gemini.js";
-import { ANALYZE, EXTRACT, LETTER, TRANSLATE } from "../services/aiPrompts.js";
+import { ANALYZE, EXTRACT, LETTER, REVIEW, SKILLS, TRANSLATE } from "../services/aiPrompts.js";
 import { TYPES } from "../constants/applications.js";
+import { PROFILE_FIELDS, SKILL_CATEGORIES } from "../constants/profile.js";
 
 // The AI's answer is checked like any user input: right type, right length, no surprises
 const str = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -129,23 +130,84 @@ export const translateText = async (req, res, next) => {
   }
 };
 
-// GET /api/profile → { cvText, weeklyGoal }
+// GET /api/profile → the whole profile
 export const getProfile = async (req, res, next) => {
   try {
-    const user = await User.findById(req.user.id).select("cvText weeklyGoal");
-    res.json({ cvText: user?.cvText ?? "", weeklyGoal: user?.weeklyGoal ?? 5 });
+    const user = await User.findById(req.user.id).select(PROFILE_FIELDS);
+    res.json({ profile: user });
   } catch (err) {
     next(err);
   }
 };
 
-// PATCH /api/profile  { cvText?, weeklyGoal? } → { cvText, weeklyGoal }  (only the fields sent change)
+// PATCH /api/profile  { any profile field } → { profile }  (only the fields sent change)
 export const updateProfile = async (req, res, next) => {
   try {
     await User.updateOne({ _id: req.user.id }, req.body, { runValidators: true });
-    const user = await User.findById(req.user.id).select("cvText weeklyGoal");
-    res.json({ cvText: user.cvText, weeklyGoal: user.weeklyGoal });
+    const user = await User.findById(req.user.id).select(PROFILE_FIELDS);
+    res.json({ profile: user });
   } catch (err) {
     next(err);
+  }
+};
+
+// The CV must be there before the AI can read it
+async function loadCv(req, res) {
+  const user = await User.findById(req.user.id).select(PROFILE_FIELDS);
+  if (!user?.cvText || user.cvText.trim().length < 100) {
+    res.status(400).json({ message: "Add your CV first (upload the PDF or paste the text), then try again." });
+    return null;
+  }
+  return user;
+}
+
+// POST /api/ai/cv/skills → reads the CV, saves skills + spoken languages → { profile }
+export const extractSkills = async (req, res, next) => {
+  try {
+    const user = await loadCv(req, res);
+    if (!user) return;
+    const ai = await generateJson({ system: SKILLS.system, schema: SKILLS.schema, prompt: SKILLS.prompt(user.cvText) });
+
+    // Clean and remove duplicates ("React" and "react" are the same skill)
+    const seen = new Set();
+    user.skills = (Array.isArray(ai.skills) ? ai.skills : [])
+      .map((s) => ({ name: str(s?.name, 40), category: SKILL_CATEGORIES.includes(s?.category) ? s.category : "Tools" }))
+      .filter((s) => s.name && !seen.has(s.name.toLowerCase()) && seen.add(s.name.toLowerCase()))
+      .slice(0, 60);
+    user.spokenLanguages = (Array.isArray(ai.languages) ? ai.languages : [])
+      .slice(0, 8)
+      .map((l) => ({ language: str(l?.language, 30), level: str(l?.level, 30) }))
+      .filter((l) => l.language);
+    await user.save();
+    res.json({ profile: user });
+  } catch (err) {
+    handle(err, res, next);
+  }
+};
+
+// POST /api/ai/cv/review → honest review of the CV, saved on the profile → { profile }
+export const reviewCv = async (req, res, next) => {
+  try {
+    const user = await loadCv(req, res);
+    if (!user) return;
+    const ai = await generateJson({
+      system: REVIEW.system,
+      schema: REVIEW.schema,
+      prompt: REVIEW.prompt(user.cvText, user.targetRoles.join(", ")),
+    });
+    user.cvReview = {
+      score: Math.max(0, Math.min(100, Math.round(Number(ai.score) || 0))),
+      summary: str(ai.summary, 500),
+      strengths: list(ai.strengths, 4, 250),
+      fixes: (Array.isArray(ai.fixes) ? ai.fixes : [])
+        .slice(0, 6)
+        .map((f) => ({ issue: str(f?.issue, 200), fix: str(f?.fix, 500) }))
+        .filter((f) => f.issue && f.fix),
+      reviewedAt: new Date(),
+    };
+    await user.save();
+    res.json({ profile: user });
+  } catch (err) {
+    handle(err, res, next);
   }
 };

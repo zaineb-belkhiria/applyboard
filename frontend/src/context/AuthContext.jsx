@@ -36,13 +36,16 @@ export function AuthProvider({ children }) {
     return data.user;
   };
 
+  // After the name changes on the Profile page: update the sidebar too
+  const updateUser = (changes) => setUser((u) => (u ? { ...u, ...changes } : u));
+
   const logout = async () => {
     await authApi.logout(); // the server clears the cookie
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, signup, logout, tryDemo }}>
+    <AuthContext.Provider value={{ user, loading, login, signup, logout, tryDemo, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

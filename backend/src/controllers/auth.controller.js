@@ -3,7 +3,7 @@ import jwt from "jsonwebtoken";
 import crypto from "node:crypto";
 import User from "../models/User.js";
 import Application from "../models/Application.js";
-import { DEMO_CV, demoApplications } from "../services/demoData.js";
+import { DEMO_CV, DEMO_PROFILE, demoApplications } from "../services/demoData.js";
 
 const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000; // in milliseconds
 
@@ -72,6 +72,7 @@ export const demo = async (req, res, next) => {
       isDemo: true,
       expiresAt,
       cvText: DEMO_CV,
+      ...DEMO_PROFILE,
     });
 
     // "order" = position in its column, like real cards

@@ -8,9 +8,12 @@ export const aiApi = {
   coverLetter: (id, language) => request(`/applications/${id}/cover-letter`, { method: "POST", body: { language } }),
   // Any text → { text } in "en" | "fr" | "de"  (nothing saved)
   translate: (text, to) => request("/ai/translate", { method: "POST", body: { text, to } }),
+  // CV → skills grouped by category / honest review   (both saved on the profile → { profile })
+  extractSkills: () => request("/ai/cv/skills", { method: "POST" }),
+  reviewCv: () => request("/ai/cv/review", { method: "POST" }),
 };
 
 export const profileApi = {
-  get: () => request("/profile"),
-  update: (changes) => request("/profile", { method: "PATCH", body: changes }), // { cvText } and/or { weeklyGoal }
+  get: () => request("/profile"), // → { profile }
+  update: (changes) => request("/profile", { method: "PATCH", body: changes }), // any profile field(s) → { profile }
 };

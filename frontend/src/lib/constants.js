@@ -25,3 +25,6 @@ export const LANGUAGES = [
   { value: "de", label: "Deutsch" },
   { value: "es", label: "Español" },
 ];
+
+// Skill categories (same list as backend/src/constants/profile.js)
+export const SKILL_CATEGORIES = ["Languages", "Frameworks", "Databases", "Cloud & DevOps", "Tools", "Soft skills"];

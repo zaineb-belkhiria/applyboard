@@ -132,3 +132,38 @@ export function demoApplications() {
     },
   ];
 }
+
+// The demo profile: so the Profile page looks real too
+export const DEMO_PROFILE = {
+  headline: "Computer Science student · Full-stack developer (React, Node.js)",
+  location: "Lyon, France · open to relocate",
+  links: { linkedin: "https://www.linkedin.com/", github: "https://github.com/zaineb-belkhiria/applyboard", portfolio: "" },
+  targetRoles: ["Software engineering intern", "Junior full-stack developer", "Backend working student"],
+  targetLocations: ["Remote", "Germany", "Netherlands", "Ireland"],
+  skills: [
+    { name: "JavaScript", category: "Languages" }, { name: "TypeScript", category: "Languages" },
+    { name: "Python", category: "Languages" }, { name: "SQL", category: "Languages" },
+    { name: "React", category: "Frameworks" }, { name: "Node.js", category: "Frameworks" },
+    { name: "Express", category: "Frameworks" }, { name: "Tailwind CSS", category: "Frameworks" },
+    { name: "MongoDB", category: "Databases" }, { name: "PostgreSQL", category: "Databases" }, { name: "Firebase", category: "Databases" },
+    { name: "Docker", category: "Cloud & DevOps" }, { name: "Vercel", category: "Cloud & DevOps" }, { name: "Render", category: "Cloud & DevOps" },
+    { name: "Git", category: "Tools" }, { name: "REST APIs", category: "Tools" },
+    { name: "Teaching", category: "Soft skills" }, { name: "Teamwork", category: "Soft skills" },
+  ],
+  spokenLanguages: [
+    { language: "English", level: "C1" }, { language: "French", level: "C1" },
+    { language: "Spanish", level: "B1" }, { language: "German", level: "A2" },
+  ],
+  cvReview: {
+    score: 71,
+    summary: "A solid student CV with real, deployed projects. It would stand out more with results in numbers and a short profile line at the top.",
+    strengths: ["Deployed full-stack project with security features", "Clear list of technologies", "Four languages, two at C1"],
+    fixes: [
+      { issue: "No summary at the top", fix: "Add one line: 'CS student building full-stack apps with React and Node.js, looking for a 6-month internship from March.'" },
+      { issue: "Few numbers", fix: "Show impact: 'Campus Events — used by 400+ students' instead of 'mobile-friendly web app'." },
+      { issue: "Projects don't link anywhere", fix: "Add the live link and GitHub link next to ApplyBoard so recruiters can try it in one click." },
+      { issue: "Internship described by tasks, not results", fix: "'Built a booking form that replaced phone bookings' says more than 'built a booking form'." },
+    ],
+    reviewedAt: new Date(),
+  },
+};
